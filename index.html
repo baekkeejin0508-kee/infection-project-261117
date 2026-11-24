@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="보고, 비교하고, 토의하며 배우는 보건간호 감염병 탐구 수업" />
+    <title>HEALTH QUEST · 감염병 탐구 교실</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">학습 내용으로 건너뛰기</a>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">+</span><span>HEALTH QUEST<small>보건간호 탐구 교실</small></span></a>
+        <p class="nav-label">LEARNING WORKSPACE</p>
+        <nav aria-label="수업 활동">
+          <button class="nav-item" data-view="learn" aria-current="page"><span>01</span> 자료 탐색 <span class="nav-arrow">↗</span></button>
+          <button class="nav-item" data-view="compare"><span>02</span> 증상 비교</button>
+          <button class="nav-item" data-view="discuss"><span>03</span> 모둠 토의</button>
+          <button class="nav-item" data-view="tutor"><span>04</span> 보건튜터</button>
+          <button class="nav-item" data-view="practice"><span>05</span> 모의실습 만들기</button>
+          <button class="nav-item" data-view="records"><span>06</span> 학습 기록</button>
+        </nav>
+        <div class="sidebar-bottom"><p>질문에서 시작해<br />우리의 실천으로.</p><span>보건간호 · 감염병 관리</span></div>
+      </aside>
+      <div class="main-shell">
+        <header class="topbar">
+          <span class="breadcrumb">보건간호 <span>/</span> 감염병 탐구 교실</span>
+          <div class="account">
+            <span id="session-label">체험 모드</span>
+            <a id="teacher-monitor-link" href="./teacherMonitor.html" class="button secondary small" hidden>교사 모니터링 ↗</a>
+            <button id="login" type="button" class="button small">Google 로그인</button>
+          </div>
+        </header>
+        <main id="workspace" tabindex="-1">
+          <div id="connection-banner" class="connection-banner" role="status">로그인 없이 수업을 체험할 수 있어요. 이 브라우저에 저장한 활동은 교사에게 전송되지 않습니다.</div>
+          <div class="page-heading"><div><p class="eyebrow">HEALTHCARE INQUIRY LAB</p><h1 id="page-title">보고, 질문하고, 함께 알아가요.</h1><p id="page-description">원인에서 예방까지, 감염병을 이해하는 탐구를 시작해 보세요.</p></div><span class="course-chip">보건간호과 2학년</span></div>
+          <div class="context-bar">
+            <label>학습할 감염병 · 12종<select id="disease"></select></label>
+            <label>모둠 코드 <span class="muted">선택</span><input id="group" maxlength="40" placeholder="예: 2학년 A모둠 (실명 제외)" /></label>
+            <p id="user-uid" class="uid" hidden></p>
+          </div>
+
+          <section id="view-learn" class="view" aria-label="자료 탐색">
+            <div id="pathogen-lab" class="pathogen-lab card">
+              <div class="pathogen-copy"><p class="eyebrow">PATHOGEN EXPLORER / 병원체 관찰실</p><span id="pathogen-type" class="pill"></span><h2 id="pathogen-name"></h2><p id="pathogen-description"></p><p id="pathogen-clue" class="pathogen-clue"></p><div class="pathogen-actions"><button id="animation-toggle" class="button secondary" type="button" aria-pressed="true">움직임 멈추기 Ⅱ</button><button class="button" data-go="compare" type="button">증상 비교 ↗</button></div></div>
+              <div class="pathogen-visual">
+                <div class="observation-tabs" role="group" aria-label="병원체 보기 방식"><button id="show-micrograph" type="button" aria-pressed="true" aria-controls="micrograph-panel">실제 현미경 사진</button><button id="show-concept" type="button" aria-pressed="false" aria-controls="concept-panel">움직이는 개념도</button></div>
+                <figure id="micrograph-panel"><div class="micrograph-image-wrap"><img id="micrograph-image" alt="선택한 병원체의 현미경 사진" decoding="async" /><p id="micrograph-error" role="status" hidden>사진을 불러오지 못했습니다. 아래의 원본 출처를 열어 확인해 주세요.</p></div><figcaption><strong id="micrograph-method"></strong><p id="micrograph-note"></p><p id="micrograph-credit"></p><div class="micrograph-links"><a id="micrograph-full" target="_blank" rel="noopener noreferrer">사진 크게 보기 ↗</a><a id="micrograph-source" target="_blank" rel="noopener noreferrer">원본 출처 ↗</a><a id="micrograph-license" target="_blank" rel="noopener noreferrer">이용 조건</a></div></figcaption></figure>
+                <div id="concept-panel" hidden><div id="pathogen-stage" class="pathogen-stage" data-motion="paused"></div><p class="visual-label">LEARNING ANIMATION <span>학습용 개념 애니메이션</span></p></div>
+              </div>
+              <p class="pathogen-disclaimer">현미경 사진은 실제 촬영 자료이며, 선명한 색은 염색이나 원 제공기관의 위색 처리에 따른 경우가 있습니다. 사진은 정지 이미지입니다. ‘움직이는 개념도’의 색·크기·회전·이동은 학습용 연출이며 실제 운동성·증식을 재현한 촬영 영상이 아닙니다.</p>
+            </div>
+            <div class="topic-detail card"><div><p class="eyebrow" id="topic-type"></p><h2 id="topic-pathogen"></h2><p id="topic-summary"></p></div><div class="topic-links"><a id="topic-source" class="text-link" target="_blank" rel="noopener noreferrer">질병관리청 원문 보기 ↗</a><a id="topic-law" class="text-link" href="https://dportal.kdca.go.kr/pot/ii/sttyInftnsds/sttyInftnsds.do" target="_blank" rel="noopener noreferrer">법정 분류 원문 ↗</a></div></div>
+            <div class="section-heading"><h2>보고 배우는 감염병 · 교육영상 6편</h2><span>질병관리청 · 키 없이 시청 가능</span></div>
+            <section class="video-learning card" aria-label="감염병 교육영상">
+              <label for="video-select">학습 영상 선택 <span class="muted">질환을 바꾸면 관련 영상 또는 공통 예방 영상이 선택됩니다.</span></label><select id="video-select"></select>
+              <div class="video-card"><div><p id="video-meta" class="eyebrow"></p><h3 id="video-title"></h3><p id="video-prompt"></p><p class="caption">제작 당시의 자료입니다. 현재 접종·등교·격리 기준은 최신 공식 지침과 교사에게 확인하세요.</p></div><div><div id="video-container" class="video-placeholder"></div><p id="video-caption" class="caption"></p><div class="video-links"><a id="video-external" class="text-link" target="_blank" rel="noopener noreferrer">YouTube에서 보기 ↗</a><a id="video-source" class="text-link" target="_blank" rel="noopener noreferrer">출처 게시물 ↗</a></div></div></div>
+            </section>
+            <div class="section-heading"><h2>수업에서 비교할 감염병 12종</h2><span>원인 → 증상 → 간호·예방</span></div>
+            <div id="disease-cards" class="disease-grid"></div>
+            <div class="section-heading"><h2>공식 자료로 더 알아보기</h2><span>출처를 확인하는 습관</span></div>
+            <div id="resource-cards" class="resource-grid"></div>
+            <p class="footnote">2026년 11월 18일 질병관리청 법정감염병 목록과 질환별 자료를 참고했습니다. 노로바이러스·그룹 A형 로타바이러스 감염증은 제4급 장관감염증에 포함됩니다. 이 목록은 발생 빈도 순위가 아니며 전체 법정감염병 목록도 아닙니다.</p>
+          </section>
+
+          <section id="view-compare" class="view" aria-label="증상 비교" hidden>
+            <div class="notice">학습용 비교입니다. 증상만으로 질병을 진단할 수 없으며, 실제 증상은 의료진에게 확인하세요.</div>
+            <div class="compare-layout"><div class="body-card card"><p class="eyebrow">SYMPTOM MAP</p><h2 id="map-title"></h2><div class="body-map"><svg viewBox="0 0 240 360" role="img" aria-label="증상 관찰 위치를 설명하는 인체 개념도"><g fill="#eee" stroke="#888" stroke-width="2"><circle cx="120" cy="49" r="28"/><path d="M103 78v15h-17c-10 0-16 9-18 19L49 200c-3 15 14 19 18 5l20-65-5 94 9 102c1 13 21 13 21 0l8-91 8 91c0 13 20 13 21 0l9-102-5-94 20 65c4 14 21 10 18-5l-19-88c-2-10-8-19-18-19h-17V78"/></g><g id="symptom-points" fill="#292929"></g></svg></div><div id="symptom-tags" class="tags"></div><p class="caption">대표 관찰 단서의 개념도 · 실제 병변이나 진단 결과가 아닙니다.</p></div><div class="card compare-table-card"><div class="section-heading"><h2>같은 증상, 다른 단서</h2><label>비교 대상<select id="compare-disease"></select></label></div><div class="table-scroll"><table><caption>선택한 두 감염병의 학습용 비교</caption><thead><tr><th scope="col">살펴볼 내용</th><th id="compare-first" scope="col"></th><th id="compare-second" scope="col"></th></tr></thead><tbody id="comparison-body"></tbody></table></div><p class="footnote">표에 없는 증상도 나타날 수 있습니다. 증상의 발생 순서와 노출 정보를 함께 살펴보세요.</p><button id="compare-question" class="button secondary" type="button">비교하며 생긴 질문, 튜터에게 묻기 ↗</button></div></div>
+          </section>
+
+          <section id="view-discuss" class="view" aria-label="모둠 토의" hidden>
+            <div class="section-heading"><h2>우리 모둠의 상황을 골라보세요</h2><span>가상 사례로 안전하게 연습해요</span></div>
+            <div class="case-buttons"><button type="button" data-case="school" aria-pressed="true">학교 · 교실</button><button type="button" data-case="facility" aria-pressed="false">집단생활 · 생활관</button><button type="button" data-case="clinic" aria-pressed="false">의료기관 · 대기실</button></div>
+            <div class="case-card card"><p class="eyebrow">DISCUSSION CASE</p><h2 id="case-title"></h2><p id="case-scenario"></p><p id="case-prompt" class="case-prompt"></p></div>
+            <details class="source-details"><summary>실제 집단 발생 자료와 연결해 생각하기</summary><p>질병관리청 백일해 자료는 학교 등에서 발생한 집단 사례를 설명합니다. 실제 자료에서 확인한 정보와 위의 가상 상황을 구분해 토의해 보세요.</p><a class="text-link" href="https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6676" target="_blank" rel="noopener noreferrer">실제 사례의 공식 근거 보기 ↗</a></details>
+            <form id="discussion-form" class="card activity-form"><h2>생각을 모아 예방 계획 세우기</h2><label for="discussion-observation">01. 관찰한 문제와 추가로 확인할 정보</label><textarea id="discussion-observation" data-draft rows="3" maxlength="2500" required placeholder="증상만으로 단정하지 않고, 더 알아야 할 내용을 적어보세요."></textarea><label for="discussion-plan">02. 집단의 특성을 고려한 예방·간호 계획과 이유</label><textarea id="discussion-plan" data-draft rows="4" maxlength="3500" required placeholder="누가, 무엇을, 왜 먼저 해야 할까요? 교과서 근거도 적어주세요."></textarea><label for="discussion-question">03. 의견이 달랐던 점 또는 남은 질문</label><textarea id="discussion-question" data-draft rows="2" maxlength="2000" placeholder="보건튜터나 교사에게 확인하고 싶은 질문"></textarea><div class="form-actions"><span id="discussion-note">초안과 체험 토의 기록은 이 브라우저에 보관됩니다.</span><button class="button" type="submit">토의 기록 저장</button><button id="discussion-to-tutor" class="button secondary" type="button">튜터와 더 생각하기 ↗</button></div></form>
+          </section>
+
+          <section id="view-tutor" class="view" aria-label="보건튜터" hidden>
+            <div class="tutor-layout"><div class="chat card"><div class="chat-toolbar"><div><h2>생각을 키우는 보건튜터</h2><p>정답보다, 근거를 찾는 대화</p></div><div><span id="api-status" class="pill">예시 대화 이용 가능</span><button id="reset" class="reset" type="button">대화 초기화 ↺</button></div></div><div id="messages" role="log" aria-label="대화 내용" aria-live="polite" aria-relevant="additions text" tabindex="0"></div><p id="loading" class="loading" role="status" hidden>수업자료에서 근거를 찾아 답변하고 있습니다…</p><p id="chat-error" class="error" role="alert" hidden></p><form id="chat-form"><label for="message">궁금한 점 또는 나의 생각</label><div class="composer"><textarea id="message" rows="3" maxlength="4000" required placeholder="먼저 내가 알고 있는 내용을 적어보세요." aria-describedby="chat-help"></textarea><button id="send" class="button" type="submit">전송 ↑</button></div><p id="chat-help" class="caption">Enter로 전송 · Shift + Enter로 줄바꿈 · 최근 20개 메시지를 참고합니다.</p></form></div><aside class="tutor-guide"><div class="card"><span class="pill">QUESTION STARTER</span><h3>질문이 어렵다면</h3><button id="topic-question" class="suggestion" type="button"></button><button id="demo-reply" class="suggestion" type="button">예시 대화 보기 ↗</button><p class="caption">체험에서는 준비된 예시 대화를 볼 수 있어요. AI 튜터는 수업 참여 승인과 서버 연결이 필요합니다. 질문과 답변이 저장되면 교사가 확인할 수 있어요.</p></div><form id="handoff-form" class="card"><span class="pill">ASK YOUR TEACHER</span><h3>함께 해결하지 못했다면</h3><label for="handoff-question">교사에게 확인할 질문</label><textarea id="handoff-question" rows="3" maxlength="3500" required placeholder="어느 부분이 해결되지 않았나요?"></textarea><button id="handoff-submit" class="button secondary" type="submit">질문을 이 기기에 저장</button><p class="caption">참여 승인 후 보내면 질문과 최근 AI 대화 일부를 교사가 확인할 수 있어요.</p></form></aside></div>
+          </section>
+
+          <section id="view-practice" class="view" aria-label="모의실습 만들기" hidden>
+            <div class="notice">모든 인물과 상황은 가상으로 작성하세요. 실제 환자 정보, 약물 용량과 침습적 처치 지시는 포함하지 않습니다.</div>
+            <form id="practice-form" class="card activity-form"><div class="section-heading"><div><p class="eyebrow">YOUR FINAL MISSION</p><h2>우리 모둠의 감염병 모의실습</h2></div><span class="pill">원인 → 증상 → 간호·예방</span></div><label for="practice-situation">01. 가상 상황과 탐구질문</label><textarea id="practice-situation" data-draft rows="3" maxlength="2000" required placeholder="어떤 집단에서 무슨 일이 일어났나요? 무엇을 해결하려고 하나요?"></textarea><div class="form-grid"><div><label for="practice-cause">02. 원인 병원체와 전파 경로</label><textarea id="practice-cause" data-draft rows="4" maxlength="2000" required placeholder="원인균 또는 바이러스, 관련 전파 경로"></textarea></div><div><label for="practice-symptoms">03. 주요 증상과 구분할 단서</label><textarea id="practice-symptoms" data-draft rows="4" maxlength="2000" required placeholder="관찰할 증상과 추가로 확인할 정보"></textarea></div></div><label for="practice-care">04. 우선순위에 따른 간호·예방 활동</label><textarea id="practice-care" data-draft rows="4" maxlength="2500" required placeholder="관찰, 보고, 비침습적 예방·안내 범위에서 역할과 순서를 적어주세요."></textarea><label for="practice-evidence">05. 교과서·공식 자료 근거와 평가 방법</label><textarea id="practice-evidence" data-draft rows="3" maxlength="2000" required placeholder="자료명·쪽수·링크와 활동 후 무엇을 확인할지 적어주세요."></textarea><div class="form-actions"><span id="submission-note">교사에게 모의실습을 제출하려면 로그인하고 수업 참여 승인을 받으세요.</span><button id="download-practice" class="button secondary" type="button">활동지 DOCX 내려받기 ↓</button><button id="practice-submit" class="button" type="submit">이 기기에 저장</button></div><p class="caption">PDF 파일 제출이 필요하면 Word나 Google 문서에서 변환한 뒤 교사가 지정한 과제함에 올려 주세요.</p></form>
+          </section>
+
+          <section id="view-records" class="view" aria-label="학습 기록" hidden>
+            <div class="section-heading"><div><h2 id="records-title">이 기기의 학습 기록</h2><p id="records-description">체험 기록은 교사에게 전송되지 않습니다.</p></div><div class="record-actions"><button id="refresh-records" class="button secondary small" type="button">새로고침 ↻</button><button id="download-records" class="button secondary small" type="button">기록 내려받기 ↓</button></div></div><label class="filter-label">기록 종류<select id="record-filter"><option value="all">전체 기록</option><option value="question">튜터 질문</option><option value="discussion">모둠 토의</option><option value="handoff">교사 질문</option><option value="submission">모의실습 제출</option></select></label><div id="records-list" class="records-list" aria-live="polite"></div><div class="local-controls"><p>공용 기기에서는 활동을 내려받은 뒤 기기 기록을 지워주세요. 클라우드 기록은 삭제되지 않습니다.</p><button id="clear-local" class="text-button" type="button">이 기기 기록·초안 지우기</button></div>
+          </section>
+
+          <aside class="safety-note"><span aria-hidden="true">ⓘ</span><p>이 공간은 수업용입니다. 증상 그림과 AI 답변은 진단·진료를 대신하지 않습니다. 개인 식별 정보와 실제 건강정보를 입력하지 마세요. 최신 격리·예방접종 지침과 근거가 불확실한 내용은 교사에게 확인하세요.</p></aside>
+          <footer>HEALTH QUEST <span>관찰에서 이해로, 이해에서 실천으로.</span></footer>
+        </main>
+      </div>
+    </div>
+    <p id="toast" class="toast" role="status" hidden></p>
+    <template id="video-placeholder-template"><button class="video-play" type="button" data-play-video><span class="video-play-symbol" aria-hidden="true">▶</span><strong>선택한 교육영상 재생</strong><span>클릭하면 YouTube에 연결됩니다</span></button></template>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "infection-project-261117",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:full": "npx --package netlify-cli netlify dev",
+    "test": "node --test",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.3.6"
+  },
+  "dependencies": {
+    "docx": "^9.16.0",
+    "firebase": "^13.4.0",
+    "firebase-admin": "^14.5.1",
+    "google-auth-library": "^11.3.4"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
+  }
+}

@@ -1,0 +1,165 @@
+[
+  {
+    "id": "flu",
+    "pid": 10072,
+    "image": "https://wwwn.cdc.gov/phil///PHIL_Images/10072/10072_lores.jpg",
+    "fields": {
+      "lblPhilId": "",
+      "lblID": "10072",
+      "lblDesc": "This colorized negative-stained transmission electron microscopic (TEM) image depicts the ultrastructural details of a number of Influenza virus particles, or “virions”. A member of the taxonomic family Orthomyxoviridae , the influenza virus is a single-stranded RNA organism.",
+      "lblContprov": "CDC/ Dr. F. A. Murphy",
+      "lblCretDt": "1973",
+      "lblPhotoCredit": "Dr. F. A. Murphy",
+      "lblCopyRight": "Permission is not required for public domain images, however, these images are provided by CDC and are available for personal, professional, and educational use with appropriate attribution. Redistribution must credit CDC and, where known, the individual photographer, and identify the CDC website as the free source. For additional terms see Use of Agency Materials | Other | CDC"
+    }
+  },
+  {
+    "id": "pertussis",
+    "pid": 2121,
+    "image": "https://wwwn.cdc.gov/phil///PHIL_Images/09132002/00036/PHIL_2121_lores.jpg",
+    "fields": {
+      "lblPhilId": "",
+      "lblID": "2121",
+      "lblDesc": "This illustration depicts a photomicrograph of a culture specimen processed using the Gram staining method, and reveals the presence of Gram negative, Bordetella pertussis bacteria, the etiologic pathogen for causing pertussis, also known as whooping cough.",
+      "lblContprov": "CDC",
+      "lblCretDt": "1954",
+      "lblPhotoCredit": "",
+      "lblCopyRight": "Permission is not required for public domain images, however, these images are provided by CDC and are available for personal, professional, and educational use with appropriate attribution. Redistribution must credit CDC and, where known, the individual photographer, and identify the CDC website as the free source. For additional terms see Use of Agency Materials | Other | CDC"
+    }
+  },
+  {
+    "id": "measles",
+    "pid": 10707,
+    "image": "https://wwwn.cdc.gov/phil///PHIL_Images/10707/10707_lores.jpg",
+    "fields": {
+      "lblPhilId": "",
+      "lblID": "10707",
+      "lblDesc": "Digitally-colorized, thin-section transmission electron microscopic image of a single measles virus particle, with the viral nucleocapsid situated underneath the viral envelope, surrounded by surface projections.",
+      "lblContprov": "CDC/ Cynthia S. Goldsmith; William Bellini, Ph.D.",
+      "lblCretDt": "",
+      "lblPhotoCredit": "",
+      "lblCopyRight": "Permission is not required for public domain images, however, these images are provided by CDC and are available for personal, professional, and educational use with appropriate attribution. Redistribution must credit CDC and, where known, the individual photographer, and identify the CDC website as the free source. For additional terms see Use of Agency Materials | Other | CDC"
+    }
+  },
+  {
+    "id": "varicella",
+    "pid": 1878,
+    "image": "https://wwwn.cdc.gov/phil///PHIL_Images/1878/1878_lores.jpg",
+    "fields": {
+      "lblPhilId": "",
+      "lblID": "1878",
+      "lblDesc": "This transmission electron microscopic (TEM) image, reveals some of the ultrastructural features exhibited by a single varicella zoster virus (VZV), also known as Human herpesvirus 3 (HHV-3), the cause of chickenpox.",
+      "lblContprov": "CDC/ B.G. Partin",
+      "lblCretDt": "1982",
+      "lblPhotoCredit": "Dr. Erskine Palmer",
+      "lblCopyRight": "Permission is not required for public domain images, however, these images are provided by CDC and are available for personal, professional, and educational use with appropriate attribution. Redistribution must credit CDC and, where known, the individual photographer, and identify the CDC website as the free source. For additional terms see Use of Agency Materials | Other | CDC"
+    }
+  },
+  {
+    "id": "covid",
+    "pid": 23354,
+    "image": "https://wwwn.cdc.gov/phil///PHIL_Images/23354/23354_lores.jpg",
+    "fields": {
+      "lblPhilId": "",
+      "lblID": "23354",
+      "lblDesc": "Transmission electron microscopic image of an isolate from the first U.S. case of COVID-19, formerly known as 2019-nCoV. The spherical viral particles, colorized blue, contain cross-sections through the viral genome, seen as black dots.",
+      "lblContprov": "CDC/ Hannah A Bullock; Azaibi Tamin",
+      "lblCretDt": "2020",
+      "lblPhotoCredit": "Hannah A Bullock; Azaibi Tamin",
+      "lblCopyRight": "Permission is not required for public domain images, however, these images are provided by CDC and are available for personal, professional, and educational use with appropriate attribution. Redistribution must credit CDC and, where known, the individual photographer, and identify the CDC website as the free source. For additional terms see Use of Agency Materials | Other | CDC"
+    }
+  },
+  {
+    "id": "tuberculosis",
+    "pid": 18138,
+    "image": "https://wwwn.cdc.gov/phil///PHIL_Images/18138/18138_lores.jpg",
+    "fields": {
+      "lblPhilId": "",
+      "lblID": "18138",
+      "lblDesc": "Produced by the National Institute of Allergy and Infectious Diseases (NIAID), this digitally colorized scanning electron microscopic (SEM) image, depicts a large group of orange-colored, rod shaped, Mycobacterium tuberculosis bacteria, which cause tuberculosis (TB) in human beings.",
+      "lblContprov": "National Institute of Allergy and Infectious Diseases (NIAID)",
+      "lblCretDt": "2010",
+      "lblPhotoCredit": "National Institute of Allergy and Infectious Diseases (NIAID)",
+      "lblCopyRight": "Permission is not required for public domain images, however, these images are provided by CDC and are available for personal, professional, and educational use with appropriate attribution. Redistribution must credit CDC and, where known, the individual photographer, and identify the CDC website as the free source. For additional terms see Use of Agency Materials | Other | CDC"
+    }
+  },
+  {
+    "id": "scarlet",
+    "pid": 2110,
+    "image": "https://wwwn.cdc.gov/phil///PHIL_Images/09132002/00004/PHIL_2110_lores.jpg",
+    "fields": {
+      "lblPhilId": "",
+      "lblID": "2110",
+      "lblDesc": "Under a magnification of 900X, this illustration depicts a photomicrograph of a pus specimen, viewed using Pappenheim's stain, revealing numbers of chain linked Streptococcus pyogenes bacteria.",
+      "lblContprov": "CDC",
+      "lblCretDt": "1954",
+      "lblPhotoCredit": "",
+      "lblCopyRight": "Permission is not required for public domain images, however, these images are provided by CDC and are available for personal, professional, and educational use with appropriate attribution. Redistribution must credit CDC and, where known, the individual photographer, and identify the CDC website as the free source. For additional terms see Use of Agency Materials | Other | CDC"
+    }
+  },
+  {
+    "id": "mumps",
+    "pid": 8758,
+    "image": "https://wwwn.cdc.gov/phil///PHIL_Images/8758/8758_lores.jpg",
+    "fields": {
+      "lblPhilId": "",
+      "lblID": "8758",
+      "lblDesc": "This 1973 negative stained transmission electron microscopic (TEM) image depicted the ultrastructural features displayed by a mumps virus particle, or virion.",
+      "lblContprov": "CDC/ Dr. F. A. Murphy",
+      "lblCretDt": "1973",
+      "lblPhotoCredit": "",
+      "lblCopyRight": "Permission is not required for public domain images, however, these images are provided by CDC and are available for personal, professional, and educational use with appropriate attribution. Redistribution must credit CDC and, where known, the individual photographer, and identify the CDC website as the free source. For additional terms see Use of Agency Materials | Other | CDC"
+    }
+  },
+  {
+    "id": "norovirus",
+    "pid": 10708,
+    "image": "https://wwwn.cdc.gov/phil///PHIL_Images/10708/10708_lores.jpg",
+    "fields": {
+      "lblPhilId": "",
+      "lblID": "10708",
+      "lblDesc": "This digitally-colorized, transmission electron microscopic (TEM) image, revealed some of the ultrastructural morphology displayed by a cluster of norovirus virions. See PHIL 10704 for a black and white version of this image.",
+      "lblContprov": "CDC/ Charles D. Humphrey",
+      "lblCretDt": "",
+      "lblPhotoCredit": "",
+      "lblCopyRight": "Permission is not required for public domain images, however, these images are provided by CDC and are available for personal, professional, and educational use with appropriate attribution. Redistribution must credit CDC and, where known, the individual photographer, and identify the CDC website as the free source. For additional terms see Use of Agency Materials | Other | CDC"
+    }
+  },
+  {
+    "id": "rotavirus",
+    "pid": 178,
+    "image": "https://wwwn.cdc.gov/phil///PHIL_Images/178/178_lores.jpg",
+    "fields": {
+      "lblPhilId": "",
+      "lblID": "178",
+      "lblDesc": "This 1981 digitally-colorized transmission electron microscopic (TEM) image revealed some of the ultrastructural morphology of a number of intact rotavirus, double-shelled particles. See PHIL 273 for a black and white version of this image. The speckled appearance of each capsid is due to the presence of numerous molecular spikes that emanate from the capsid surface of each virion.",
+      "lblContprov": "CDC/ Dr. Erskine Palmer",
+      "lblCretDt": "1981",
+      "lblPhotoCredit": "Bryon Skinner",
+      "lblCopyRight": "Permission is not required for public domain images, however, these images are provided by CDC and are available for personal, professional, and educational use with appropriate attribution. Redistribution must credit CDC and, where known, the individual photographer, and identify the CDC website as the free source. For additional terms see Use of Agency Materials | Other | CDC"
+    }
+  },
+  {
+    "id": "hepatitis-a",
+    "pid": 2739,
+    "image": "https://wwwn.cdc.gov/phil///PHIL_Images/2739/2739_lores.jpg",
+    "fields": {
+      "lblPhilId": "",
+      "lblID": "2739",
+      "lblDesc": "This transmission electron micrograph of a small cluster of the ribonucleic acid (RNA) hepatitis A virus (HAV).",
+      "lblContprov": "CDC/ Betty Partin",
+      "lblCretDt": "1976",
+      "lblPhotoCredit": "",
+      "lblCopyRight": "Permission is not required for public domain images, however, these images are provided by CDC and are available for personal, professional, and educational use with appropriate attribution. Redistribution must credit CDC and, where known, the individual photographer, and identify the CDC website as the free source. For additional terms see Use of Agency Materials | Other | CDC"
+    }
+  },
+  {
+    "id": "hfmd",
+    "image": "https://journals.plos.org/plosntds/article/figure/image?size=large&id=10.1371/journal.pntd.0003044.g002",
+    "source": "https://journals.plos.org/plosntds/article?id=10.1371/journal.pntd.0003044",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "Min-Yuan Chia, Wan-Yu Chung, Pai-Shan Chiang, Yeh-Sheng Chien, Mei-Shang Ho, Min-Shi Lee (2014)",
+    "note": "Complete original Figure 2, unchanged. TEM images of enterovirus 71, one cause of HFMD."
+  }
+]

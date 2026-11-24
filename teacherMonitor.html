@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HEALTH QUEST · 감염병 탐구 교사 모니터링</title>
+  </head>
+  <body class="admin-body">
+    <div class="admin-shell">
+      <!-- Header -->
+      <header class="admin-header">
+        <div class="brand-group">
+          <a class="brand" href="./">
+            <span class="brand-mark" aria-hidden="true">+</span>
+            <span>HEALTH QUEST <small>감염병 탐구 교사 모니터링</small></span>
+          </a>
+          <span class="badge teacher-badge">교사 전용</span>
+        </div>
+        <div class="account-actions">
+          <span id="admin-user-info" class="user-chip">확인 중...</span>
+          <a href="./" class="button secondary small">학생 화면으로 이동</a>
+          <button id="admin-logout-btn" type="button" class="button small">로그아웃</button>
+        </div>
+      </header>
+
+      <!-- Main Layout -->
+      <main class="admin-main">
+        <!-- Sidebar: Date Filter & Activity Filter -->
+        <aside class="admin-sidebar card">
+          <div class="sidebar-section">
+            <div class="section-title-wrap">
+              <h3>날짜별 보기</h3>
+              <button id="select-all-dates" type="button" class="text-button small">전체 선택</button>
+            </div>
+            <div id="date-filters" class="checkbox-group" role="group" aria-label="날짜 필터">
+              <p class="muted">활동 기록을 불러오는 중...</p>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="sidebar-section">
+            <div class="section-title-wrap">
+              <h3>학생 탐구 활동 목록</h3>
+              <span id="student-count-badge" class="pill">0건</span>
+            </div>
+            <div id="student-list" class="activity-nav-list" role="tablist" aria-label="학생 활동 목록">
+              <p class="muted">선택된 날짜의 활동이 없습니다.</p>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Content Area: Detail View -->
+        <section class="admin-content card">
+          <div id="detail-empty-state" class="empty-state">
+            <p class="empty-icon">🩺</p>
+            <h3>확인할 학생 탐구 기록을 선택해 주세요</h3>
+            <p class="muted">왼쪽 목록에서 학생을 클릭하면 감염병 종류, 모둠 정보, 토의 내용, 모의실습 작성안 및 보건튜터 질문 내역을 확인할 수 있습니다.</p>
+          </div>
+
+          <div id="detail-view" class="detail-container" hidden>
+            <!-- Top bar in detail -->
+            <div class="detail-header">
+              <div>
+                <span id="detail-disease-pill" class="pill">감염병</span>
+                <span id="detail-kind-pill" class="pill secondary">활동 종류</span>
+                <h2 id="detail-student-name">학생 이름</h2>
+                <p id="detail-meta" class="caption">기록 일시: 2026. 11. 24. · 모둠: 2학년 A모둠</p>
+              </div>
+              <div class="detail-actions">
+                <button id="delete-record-btn" type="button" class="button danger small">기록 삭제</button>
+              </div>
+            </div>
+
+            <!-- Detail Record Content -->
+            <div class="record-full-view">
+              <div class="section-heading">
+                <h3>활동 제출 및 기록 내용</h3>
+              </div>
+              <div id="detail-content-box" class="record-content-box">
+                <!-- Content or Question/Answer will be rendered here -->
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Notification Toast -->
+    <p id="admin-toast" class="toast" role="status" hidden></p>
+
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>
