@@ -1,0 +1,93 @@
+/* Student navigation and materials layout for the December 4 release. */
+#classroom #page-title:focus,
+#classroom #pathogen-name:focus {
+  outline: none;
+}
+
+#classroom .activity-tabs button {
+  background: var(--blue);
+  border-color: #b2c9e5;
+  border-radius: 8px;
+  font-weight: 650;
+}
+
+#classroom .activity-tabs button[aria-current="page"] {
+  border-color: #6584a9;
+  box-shadow: inset 0 -2px #6584a9;
+  font-weight: 750;
+}
+
+#classroom .activity-tabs button:hover {
+  border-color: var(--navy);
+}
+
+#classroom .activity-tabs button:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+#view-diseases .disease-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 10px;
+}
+
+#view-diseases .disease-card {
+  min-height: 52px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+}
+
+#view-diseases .disease-card strong { overflow-wrap: anywhere; }
+#view-diseases .disease-card > span { flex: none; }
+#view-videos .video-learning { margin-top: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #pathogen-stage .particle-float { animation-duration: 3.5s; }
+  #pathogen-stage .particle-spin { animation-duration: 16s; }
+  #pathogen-stage .ambient-dot { animation-duration: 3s; }
+}
+
+@media (max-width: 560px) {
+  #classroom .activity-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #classroom .activity-tabs button {
+    min-height: 44px;
+    padding: 6px 2px;
+    font-size: clamp(.76rem, 3.5vw, .9rem);
+  }
+
+  #view-diseases .disease-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Match the primary practice save button and keep a clear three-row order. */
+#view-practice .worksheet-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: min(100%, 22rem);
+}
+
+#view-practice .worksheet-actions-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#view-practice .worksheet-actions .button {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 8px;
+  margin: 0;
+  text-align: center;
+}
