@@ -1,0 +1,62 @@
+
+/* Student review: one activity at a time. */
+#classroom .topbar{max-width:1140px;margin:auto;padding:12px 16px}
+#workspace[data-student-view] {max-width:1000px;margin:auto}
+#workspace[data-student-view] .page-heading{margin:10px 0 16px;padding:0}
+#workspace[data-student-view] #page-title{font-size:clamp(1.55rem,4vw,2.2rem);line-height:1.25}
+#workspace[data-student-view] .page-heading .eyebrow{display:none}
+#workspace[data-student-view="learn"] .context-bar,
+#workspace[data-student-view="diseases"] .context-bar,
+#workspace[data-student-view="videos"] .context-bar,
+#workspace[data-student-view="records"] .context-bar{display:none}
+#workspace[data-student-view="learn"] #student-menu{display:none}
+#student-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 16px}
+#student-toolbar [hidden],.student-practice [hidden]{display:none!important}
+#student-toolbar button,#student-menu summary,#disease-step-buttons button{min-height:44px;border:1px solid #cbd9e6;border-radius:8px;padding:8px 12px;font-weight:650;color:#243653;background:#edf3fc;cursor:pointer}
+#student-toolbar #student-home{background:#e8f4ed}
+#student-toolbar #student-disease-list{background:#f8efd8}
+#student-menu{position:relative}
+#student-menu summary{display:flex;align-items:center;list-style:none}
+#student-menu summary::before{content:'＋';margin-right:5px}
+#student-menu[open] summary::before{content:'−'}
+#student-menu .activity-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:min(320px,78vw);gap:6px;position:absolute;top:calc(100% + 4px);left:0;z-index:5;padding:8px;margin:0;background:#fff;border:1px solid #d3dce7;border-radius:10px;box-shadow:0 5px 18px #20304a20}
+#student-menu .activity-tabs button{min-height:44px}
+.student-home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:740px}
+#classroom .student-home-links button{display:flex;min-height:68px;align-items:center;gap:10px;justify-content:space-between;border:1px solid #c7d3e2;border-radius:10px;text-align:left;padding:12px 14px;color:#20334c;font-weight:720;font-size:1rem}
+#classroom .activity-tabs button[data-view="learn"],#classroom [data-tone="blue"]{background:#e3eefb}
+#classroom [data-view="materials"],#classroom [data-tone="sky"]{background:#e0f2f5}
+#classroom [data-view="compare"],#classroom [data-tone="coral"]{background:#fbe4dc}
+#classroom [data-view="discuss"],#classroom [data-tone="green"]{background:#e2f2e7}
+#classroom [data-view="practice"],#classroom [data-tone="yellow"]{background:#faefcf}
+#classroom [data-view="tutor"],#classroom [data-tone="lilac"]{background:#eae5f7}
+#classroom [data-view="records"],#classroom [data-tone="pink"]{background:#f8e7ed}
+#classroom [data-view="videos"],#classroom [data-tone="mint"]{background:#dff2ef}
+#classroom [data-view="diseases"],#classroom [data-tone="sand"]{background:#f8ebdc}
+#classroom .student-home-links button:hover,#student-toolbar button:hover,#student-menu summary:hover{border-color:#587798}
+#classroom .student-home-links button:focus-visible,#student-toolbar button:focus-visible,#student-menu summary:focus-visible,#disease-step-buttons button:focus-visible{outline:2px solid #284f79;outline-offset:2px}
+#pathogen-name:focus,#page-title:focus{outline:none}
+#classroom #disease-step-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+#disease-step-buttons button:not(:disabled):last-child{background:#fbe7df}
+#disease-step-buttons button:disabled{opacity:.55;cursor:default}
+#classroom .student-reference{margin:12px 0;padding:0 12px;border:1px solid #d4deea;border-radius:8px;background:#fff}
+.student-reference summary{padding:12px 0;cursor:pointer;font-weight:680}
+#classroom #symptom-points circle{fill:#e04d27;stroke:#fff;stroke-width:2;paint-order:stroke fill}
+#view-compare .symptom-key{display:flex;align-items:center;gap:8px;margin:8px 0;font-weight:650;color:#5e301f}
+.symptom-key::before{content:"";width:12px;height:12px;flex:0 0 12px;border-radius:50%;background:#e04d27}
+#classroom #symptom-tags .pill{background:#fce9e0;color:#72311e;border:1px solid #e7b49f}
+#classroom .student-practice fieldset{margin:0;padding:0;border:0;min-inline-size:0}
+#classroom .student-practice legend{font-weight:700;color:#263c57;margin:0 0 10px}
+.student-practice .practice-progress{font-size:.9rem;color:#38516e}
+.student-practice .practice-step-actions{display:flex;flex-wrap:wrap;gap:8px}
+#classroom .student-practice fieldset .worksheet-actions{margin-top:12px}
+#classroom .worksheet-actions #preview-practice{background:#e8e2f8}
+#classroom .worksheet-actions #pdf-practice{background:#f9ead5}
+#classroom .worksheet-actions #print-practice{background:#ddf0e9}
+#classroom .worksheet-actions #download-practice{background:#e4edf9}
+@media(max-width:560px){
+ #workspace[data-student-view]{padding-inline:13px}
+ #student-menu .activity-tabs{grid-template-columns:repeat(2,minmax(0,1fr));left:auto;right:0;min-width:min(280px,72vw)}
+ .student-home-links{grid-template-columns:minmax(0,1fr)}
+ #classroom .student-home-links button{min-height:52px}
+ #classroom #disease-step-buttons button{flex:1 1 8rem}
+}

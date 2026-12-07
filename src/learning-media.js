@@ -81,18 +81,22 @@ export function initLearningMedia(root = document) {
   const selectVideo = (video) => {
     currentVideo = video
     $('#video-title').textContent = video.title
-    $('#video-meta').textContent = `${video.org} · ${video.year}년 · ${video.scope}`
-    $('#video-prompt').textContent = video.prompt
-    $('#video-source').href = video.source
-    $('#video-external').href = `https://www.youtube.com/watch?v=${video.youtubeId}`
+    if ($('#video-meta')) $('#video-meta').textContent = ''
+    if ($('#video-prompt')) {
+      const showPrompt = video.id === 'pertussis'
+      $('#video-prompt').textContent = showPrompt ? video.prompt : ''
+      $('#video-prompt').hidden = !showPrompt
+    }
+    if ($('#video-source')) $('#video-source').href = video.source
+    if ($('#video-external')) $('#video-external').href = `https://www.youtube.com/watch?v=${video.youtubeId}`
     $('#video-select').value = video.id
-    $('#video-caption').textContent = `${video.scope} · 재생 버튼을 누르면 YouTube에 연결됩니다.`
+    if ($('#video-caption')) $('#video-caption').textContent = ''
     $('#video-container').replaceChildren($('#video-placeholder-template').content.cloneNode(true))
   }
   for (const video of learningVideos) {
     const option = root.createElement('option')
     option.value = video.id
-    option.textContent = `${video.scope} — ${video.title}`
+    option.textContent = video.title
     $('#video-select').append(option)
   }
   $('#video-select').addEventListener('change', () => selectVideo(learningVideos.find((video) => video.id === $('#video-select').value)))
@@ -105,7 +109,7 @@ export function initLearningMedia(root = document) {
     frame.referrerPolicy = 'strict-origin-when-cross-origin'
     frame.allowFullscreen = true
     $('#video-container').replaceChildren(frame)
-    $('#video-caption').textContent = '재생이 차단되거나 영상이 보이지 않으면 아래의 ‘YouTube에서 보기’를 이용하세요.'
+    if ($('#video-caption')) $('#video-caption').textContent = ''
   })
   const updateMotion = () => {
     $('#pathogen-stage').dataset.motion = moving && mode === 'concept' ? 'playing' : 'paused'
@@ -119,7 +123,9 @@ export function initLearningMedia(root = document) {
     $('#animation-toggle').hidden = mode !== 'concept'
     $('#show-micrograph').setAttribute('aria-pressed', String(mode === 'photo'))
     $('#show-concept').setAttribute('aria-pressed', String(mode === 'concept'))
-    if (selectedDisease) $('#pathogen-description').textContent = mode === 'photo' ? '실제 현미경 사진에서 병원체의 형태를 관찰해 보세요.' : pathogenForms[selectedDisease.visual]
+    if (selectedDisease && $('#pathogen-description')) {
+      $('#pathogen-description').textContent = mode === 'photo' ? '' : pathogenForms[selectedDisease.visual]
+    }
     updateMotion()
   }
   $('#show-micrograph').addEventListener('click', () => selectMode('photo'))
@@ -140,9 +146,9 @@ export function initLearningMedia(root = document) {
       $('#micrograph-error').hidden = true
       $('#micrograph-image').alt = `${photo.title}. ${photo.method}`
       $('#micrograph-image').src = photo.image
-      $('#micrograph-method').textContent = photo.method
-      $('#micrograph-note').textContent = photo.note
-      $('#micrograph-credit').textContent = `출처: ${photo.credit}`
+      if ($('#micrograph-method')) $('#micrograph-method').textContent = photo.method
+      if ($('#micrograph-note')) $('#micrograph-note').textContent = ''
+      if ($('#micrograph-credit')) $('#micrograph-credit').textContent = ''
       $('#micrograph-source').href = photo.source
       $('#micrograph-full').href = photo.image
       $('#micrograph-license').href = photo.licenseUrl
@@ -152,8 +158,8 @@ export function initLearningMedia(root = document) {
       $('#pathogen-stage').replaceChildren(drawPathogen(disease, root))
       $('#pathogen-name').textContent = disease.pathogen
       $('#pathogen-type').textContent = `${disease.type} · 제${disease.grade}급 법정감염병`
-      $('#pathogen-description').textContent = mode === 'photo' ? '실제 현미경 사진에서 병원체의 형태를 관찰해 보세요.' : pathogenForms[disease.visual]
-      $('#pathogen-clue').textContent = disease.clue
+      if ($('#pathogen-description')) $('#pathogen-description').textContent = ''
+      if ($('#pathogen-clue')) $('#pathogen-clue').textContent = ''
       selectVideo(learningVideos.find((video) => video.id === disease.videos[0]))
     },
   }

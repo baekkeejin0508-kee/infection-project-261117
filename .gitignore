@@ -16,6 +16,7 @@ dist-ssr
 .netlify
 *service-account*.json
 *firebase-adminsdk*.json
+deliverables/
 
 # Editor directories and files
 .vscode/*

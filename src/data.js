@@ -137,7 +137,7 @@ export const diseases = [
 
 export const learningVideos = [
   { id: 'flu', youtubeId: '3F8zOnySTXI', title: '전문의가 알려주는 인플루엔자의 모든 것', org: '질병관리청 아프지마TV', year: '2018', scope: '인플루엔자 개념', prompt: '일반 감기와 비교할 관찰 단서를 찾아보세요.', source: 'https://www.youtube.com/watch?v=3F8zOnySTXI' },
-  { id: 'pertussis', youtubeId: 'vx64eUECGO0', title: '백일해 예방접종, 온 가족이 함께해요!', org: '질병관리청 아프지마TV', year: '2024', scope: '백일해 예방 · 가족', prompt: '가족 구성원별로 예방을 함께 생각해야 하는 이유를 토의해 보세요.', source: 'https://www.korea.kr/news/policyNewsView.do?newsId=148937937' },
+  { id: 'pertussis', youtubeId: 'vx64eUECGO0', title: '백일해 예방접종, 온 가족이 함께해요!', org: '질병관리청 아프지마TV', year: '2024', scope: '백일해 예방 · 가족', prompt: '가족이 예방을 함께 생각해야 하는 이유를 토의해 보세요.', source: 'https://www.korea.kr/news/policyNewsView.do?newsId=148937937' },
   { id: 'measles', youtubeId: 'wICMKerafLw', title: '홍역에 대해 알려 드립니다', org: '질병관리청 아프지마TV', year: '2019', scope: '홍역 개념', prompt: '발진 외에 함께 확인할 관찰 단서를 찾아보세요.', source: 'https://www.youtube.com/watch?v=wICMKerafLw' },
   { id: 'tb', youtubeId: '6wDF9FyLPuU', title: '아직 사라지지 않은 결핵?!', org: '질병관리청 결핵ZERO', year: '2026', scope: '결핵 개념 · 강연', prompt: '기침의 지속 기간과 함께 확인할 증상을 적어보세요.', source: 'https://www.kdca.go.kr/kdca/2855/subview.do?enc=Zm5jdDF8QEB8JTJGYmJzJTJGa2RjYSUyRjQ3JTJGMzExMzYwJTJGYXJ0Y2xWaWV3LmRvJTNG' },
   { id: 'noro', youtubeId: 'WIe7OODtyzs', title: '겨울철 노로바이러스 감염 주의!', org: '질병관리청 아프지마TV', year: '2024', scope: '노로바이러스 예방', prompt: '음식·손·환경을 통한 전파를 줄이는 행동을 찾아보세요.', source: 'https://www.youtube.com/watch?v=WIe7OODtyzs' },

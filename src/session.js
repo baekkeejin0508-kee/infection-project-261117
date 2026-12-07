@@ -1,8 +1,9 @@
 import { auth, googleProvider, firebaseConfigured, isAdminUid } from './firebaseConfig.js'
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
+import { onAuthStateChanged, signInWithCustomToken, signInWithPopup, signOut } from 'firebase/auth'
 
 let currentUser = null
 let role = ''
+let classCode = false
 let generation = 0
 
 export { firebaseConfigured }
@@ -17,25 +18,29 @@ export function watchSession(listener) {
     const currentGeneration = ++generation
     currentUser = user
     role = ''
+    classCode = false
     let nextRole = ''
+    let nextClassCode = false
 
     if (user) {
-      // 1. First check if user UID is in VITE_FIREBASE_ADMIN_UID list (client-side admin role)
-      if (isAdminUid(user.uid)) {
-        nextRole = 'teacher'
-      } else {
-        // 2. Otherwise fallback to custom claims if provided by tutor server
-        try {
-          const tokenResult = await user.getIdTokenResult()
-          nextRole = tokenResult.claims.tutorRole || 'student'
-        } catch {
-          nextRole = 'student'
+      try {
+        const { claims } = await user.getIdTokenResult()
+        if (claims.tutorRole === 'student' || claims.tutorRole === 'teacher') {
+          nextRole = claims.tutorRole
+        } else if (isAdminUid(user.uid)) {
+          nextRole = 'teacher'
         }
+        nextClassCode = nextRole === 'student'
+          && claims.firebase?.sign_in_provider === 'custom'
+          && /^(hq-code|hq-student):/.test(user.uid)
+      } catch {
+        if (isAdminUid(user.uid)) nextRole = 'teacher'
       }
     }
 
     if (currentGeneration !== generation) return
     role = nextRole
+    classCode = nextClassCode
     listener(currentUser, role)
   })
 }
@@ -43,7 +48,8 @@ export function watchSession(listener) {
 export const session = () => ({
   user: currentUser,
   role,
-  isAdmin: Boolean(currentUser && (role === 'teacher' || isAdminUid(currentUser.uid)))
+  classCode,
+  isAdmin: Boolean(currentUser && (role === 'teacher' || isAdminUid(currentUser.uid))),
 })
 
 export async function login() {
@@ -59,14 +65,36 @@ export async function logout() {
   }
 }
 
+export async function loginWithClassCode(code) {
+  if (!auth) {
+    throw new Error('Firebase 로그인이 연결되지 않았습니다.')
+  }
+  const { token } = await requestJson('class-login', { method: 'POST', body: { code } })
+  if (typeof token !== 'string') {
+    throw new Error('접속코드 로그인을 완료하지 못했습니다.')
+  }
+  await signInWithCustomToken(auth, token)
+}
+
 export async function apiRequest(path, { method = 'GET', body } = {}) {
-  if (!currentUser) throw new Error('로그인 후 이용할 수 있습니다.')
-  const token = await currentUser.getIdToken()
+  const user = currentUser
+  if (!user) throw new Error('로그인 후 이용할 수 있습니다.')
+  const token = await user.getIdToken()
+  if (currentUser?.uid !== user.uid) {
+    throw new Error('로그인 계정이 바뀌었습니다. 다시 시도해 주세요.')
+  }
+  return requestJson(path, { method, body, token })
+}
+
+async function requestJson(path, { method, body, token }) {
   let response
   try {
     response = await fetch(`/api/${path}`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(55000),
     })
@@ -79,6 +107,11 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
   } catch {
     throw new Error('서버 함수에 연결할 수 없습니다.')
   }
-  if (!response.ok) throw new Error(data.error || '요청에 실패했습니다.')
+  if (!response.ok) {
+    const error = new Error(data.error || '요청에 실패했습니다.')
+    error.code = data.code
+    error.indexUrl = data.indexUrl
+    throw error
+  }
   return data
 }

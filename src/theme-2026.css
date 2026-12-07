@@ -1,0 +1,2139 @@
+/* Refined 2026 soft-rounded Korean classroom theme (SIL OFL 1.1 fonts) */
+:root {
+  --navy: #1c314e;
+  --navy-soft: #4c627d;
+  --vivid-blue: #1a5ec4;
+  --blue: #edf4fc;
+  --blue-mid: #dceafa;
+  --blue-border: #8eb1d9;
+  --blue-strong: #2c5f9e;
+  --coral: #fce8e1;
+  --coral-hover: #f7d8ce;
+  --coral-border: #dfa08c;
+  --coral-strong: #c45d43;
+  --lavender-soft: #f6f2fd;
+  --lavender-bg: #f3eefc;
+  --lavender-surface: #ebe2fa;
+  --lavender-border: #cbb7ec;
+  --lavender-strong: #6d4cb5;
+  --cream-bg: #fdf9ed;
+  --cream-border: #e6dbb4;
+  --white: #ffffff;
+  --soft: #f8f7f3;
+  --surface-tint: #f2f5fa;
+  --warm: #fdf3ef;
+  --line: #d6dfe9;
+  --muted: #526780;
+  --field-bg: #ffffff;
+  --field-border: #96b0cc;
+  --font-sans: 'NanumSquareRound', 'Gowun Dodum', 'Noto Sans KR Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+html,
+body,
+.admin-body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-sans) !important;
+}
+
+body,
+.admin-body {
+  background: var(--soft);
+  color: var(--navy);
+  line-height: 1.65;
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+/* =========================================================
+   HEADER: Left Round School Emblem + Vivid Blue Title Right Next To It
+   + Soft Coral Teacher Buttons
+   ========================================================= */
+#classroom .topbar {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 15px 22px;
+  background: rgba(248, 247, 243, 0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(28, 49, 78, 0.09);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+
+#classroom .topbar .brand-left,
+.admin-sidebar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--vivid-blue);
+}
+
+#classroom .topbar .brand-left > span,
+.admin-sidebar-brand > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+#classroom .topbar .brand-left .brand-main,
+.admin-sidebar-brand .brand-main {
+  font-size: 1.14rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--vivid-blue);
+}
+
+#classroom .topbar .brand-left small,
+.admin-sidebar-brand small {
+  margin-top: 2px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--vivid-blue);
+  letter-spacing: -0.01em;
+}
+
+#classroom .topbar .account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Original Round School Emblem */
+#classroom .topbar .brand-mark,
+.admin-sidebar-brand .brand-mark,
+#class-access .brand-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: var(--white);
+  padding: 2px;
+  object-fit: cover;
+  object-position: left center;
+  flex-shrink: 0;
+  display: block;
+}
+
+/* Soft coral header buttons (OpenAI 연결 설정, 교사 대시보드) */
+#classroom .topbar .btn-coral-header {
+  background: var(--coral) !important;
+  border: 1.5px solid var(--coral-border) !important;
+  color: var(--navy) !important;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(196, 93, 67, 0.1);
+}
+
+#classroom .topbar .btn-coral-header:hover {
+  background: var(--coral-hover) !important;
+  border-color: var(--coral-strong) !important;
+}
+
+/* =========================================================
+   WORKSPACE, UNIFIED SKY-BLUE HEADINGS & CONTEXT BAR
+   ========================================================= */
+#workspace[data-student-view] {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 20px 22px 28px;
+}
+
+#workspace[data-student-view="learn"] {
+  max-width: 620px;
+}
+
+#workspace[data-student-view="learn"] .page-heading,
+#workspace[data-student-view="diseases"] .page-heading {
+  display: none !important;
+}
+
+/* Unified sky-blue page heading (same tone as Home buttons) */
+#workspace[data-student-view] .page-heading {
+  display: block;
+  text-align: center;
+  background: var(--blue);
+  border: 1px solid rgba(44, 95, 158, 0.24);
+  border-radius: 14px;
+  padding: 15px 20px;
+  margin: 6px auto 16px;
+  box-shadow: 0 2px 8px rgba(24, 42, 68, 0.04);
+}
+
+/* Videos page heading & source badge: unified with Home sky-blue */
+#workspace[data-student-view="videos"] .page-heading {
+  background: var(--blue);
+  border-color: rgba(44, 95, 158, 0.24);
+}
+
+.page-heading-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+}
+
+#workspace[data-student-view] #page-title {
+  margin: 0;
+  font-size: clamp(1.34rem, 2.5vw, 1.76rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+  text-align: center;
+}
+
+.page-source-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--white);
+  border: 1px solid var(--blue-border);
+  color: var(--vivid-blue);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+/* Unified sky-blue context bar (감염병 / 모둠 별명) */
+.context-bar {
+  justify-content: center;
+  background: var(--blue);
+  border: 1px solid rgba(44, 95, 158, 0.24);
+  border-radius: 14px;
+  padding: 13px 18px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 6px rgba(24, 42, 68, 0.035);
+}
+
+.context-bar label {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.context-bar select,
+.context-bar input {
+  background: var(--white);
+  border: 1.5px solid #9ab7d9;
+  font-size: 0.92rem;
+}
+
+/* Student toolbar */
+#student-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+#student-toolbar button,
+#student-menu summary,
+#disease-step-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 1.5px solid #9ab7d9;
+  background: var(--white);
+  color: var(--navy);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#student-toolbar #student-home {
+  background: var(--blue);
+  border-color: var(--blue-border);
+}
+
+#student-toolbar #student-disease-list {
+  background: var(--lavender-soft);
+  border-color: var(--lavender-border);
+}
+
+#student-toolbar button:hover,
+#student-menu summary:hover {
+  border-color: var(--navy);
+  background: var(--blue);
+}
+
+.home-icon {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  display: inline-block;
+}
+
+/* =========================================================
+   HOME SCREEN: Unified Soft Sky-Blue Buttons (홈 + 8개 메뉴 통일!)
+   ========================================================= */
+.student-home-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 560px;
+  margin: 4px auto 0;
+}
+
+#classroom .student-home-links button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 13px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(44, 95, 158, 0.24);
+  background: var(--blue);
+  color: var(--navy);
+  font-size: 1.02rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(24, 42, 68, 0.04);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+#classroom .student-home-links button:hover {
+  background: var(--blue-mid);
+  border-color: rgba(26, 94, 196, 0.48);
+  box-shadow: 0 6px 16px rgba(26, 94, 196, 0.1);
+}
+
+#classroom .student-home-links .home-banner-btn {
+  grid-column: 1 / -1;
+  min-height: 62px;
+  font-size: 1.14rem;
+  font-weight: 800;
+  background: var(--blue);
+  border: 1.5px solid rgba(44, 95, 158, 0.32);
+  color: var(--navy);
+}
+
+/* Activity dropdown menu (8 balanced items) */
+#student-menu .activity-tabs {
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 10px 28px rgba(28, 49, 78, 0.14);
+}
+
+#classroom .activity-tabs button {
+  background: var(--blue);
+  border: 1.5px solid #9ab7d9;
+  color: var(--navy);
+  border-radius: 9px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#classroom .activity-tabs button[aria-current="page"] {
+  background: var(--blue-mid);
+  border-color: var(--navy);
+  box-shadow: inset 0 0 0 1px var(--navy);
+}
+
+/* =========================================================
+   DISEASES 12-ITEM GRID: Very Soft Soothing Pastel Lavender
+   ========================================================= */
+#view-diseases {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+#view-diseases .disease-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+#view-diseases .disease-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 62px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 1.5px solid #d5c5f0;
+  background: var(--lavender-soft);
+  color: var(--navy);
+  text-align: left;
+  box-shadow: 0 2px 6px rgba(109, 76, 181, 0.05);
+}
+
+#view-diseases .disease-card strong {
+  font-size: clamp(0.86rem, 1.1vw, 0.98rem);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#view-diseases .disease-card .disease-arrow {
+  flex: none;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #7c61bf;
+}
+
+#view-diseases .disease-card:hover {
+  background: #ede5fb;
+  border-color: #a98ee0;
+  box-shadow: 0 5px 14px rgba(109, 76, 181, 0.12);
+}
+
+#view-diseases .disease-card[aria-pressed="true"] {
+  background: #e7dcfb;
+  border-color: var(--lavender-strong);
+  box-shadow: 0 0 0 1px var(--lavender-strong);
+}
+
+/* =========================================================
+   CARDS, PRACTICE CREAM/BEIGE, VIDEOS LAVENDER, RECORDS BLUE
+   ========================================================= */
+.card {
+  background: var(--white);
+  border: 1px solid rgba(28, 49, 78, 0.09);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(24, 42, 68, 0.045);
+}
+
+/* Discussion view: pastel coral case buttons + soft lavender cards */
+#view-discuss .case-buttons {
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+#view-discuss .case-buttons button {
+  background: var(--coral);
+  border: 1.5px solid var(--coral-border);
+  color: var(--navy);
+  border-radius: 11px;
+  padding: 9px 16px;
+  font-weight: 700;
+}
+
+#view-discuss .case-buttons button:hover {
+  background: var(--coral-hover);
+  border-color: var(--coral-strong);
+}
+
+#view-discuss .case-buttons button[aria-pressed="true"] {
+  background: var(--coral-hover);
+  border-color: var(--coral-strong);
+  color: var(--navy);
+  box-shadow: inset 0 -2.5px var(--coral-strong);
+}
+
+#view-discuss .case-card,
+#view-discuss .source-details,
+#view-discuss #discussion-form {
+  background: var(--lavender-soft);
+  border: 1.5px solid #d5c5f0;
+}
+
+#view-discuss #discussion-form textarea {
+  background: var(--white);
+  border-color: var(--lavender-border);
+}
+
+/* Practice view: warm soft cream/pastel yellow-beige background + clear spacing above Previous button */
+#view-practice .activity-form {
+  background: var(--cream-bg);
+  border: 1.5px solid var(--cream-border);
+}
+
+#view-practice textarea {
+  background: var(--white);
+  border-color: #d6c89e;
+}
+
+#view-practice .student-practice .practice-step-actions {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cream-border);
+  gap: 10px;
+}
+
+/* Records view: unified sky-blue controls, soft lavender cards, vivid blue header, soft coral status/preview */
+#view-records #growth-records {
+  background: var(--blue);
+  border: 1px solid rgba(44, 95, 158, 0.24);
+  border-radius: 14px;
+}
+
+#view-records .record-actions .button {
+  background: var(--blue) !important;
+  border: 1px solid rgba(44, 95, 158, 0.28) !important;
+  color: var(--navy) !important;
+  font-weight: 700;
+}
+
+#view-records .record-actions .button:hover {
+  background: var(--blue-mid) !important;
+  border-color: var(--vivid-blue) !important;
+}
+
+#records-list .record-card {
+  background: var(--lavender-soft);
+  border: 1.5px solid #d5c5f0;
+}
+
+#records-list .record-card .record-answer {
+  background: var(--white);
+  border: 1px solid var(--lavender-border);
+}
+
+#records-list .record-card .eyebrow {
+  color: var(--vivid-blue) !important;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+#records-list .record-card .pill {
+  background: var(--coral);
+  border: 1.5px solid var(--coral-border);
+  color: var(--navy);
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 8px;
+  margin-right: 8px;
+  margin-top: 6px;
+}
+
+#records-list .record-card button.button {
+  background: var(--coral) !important;
+  border: 1.5px solid var(--coral-border) !important;
+  color: var(--navy) !important;
+  font-weight: 700;
+  margin-top: 10px;
+}
+
+#records-list .record-card button.button:hover {
+  background: var(--coral-hover) !important;
+  border-color: var(--coral-strong) !important;
+}
+
+/* Videos view: unified soft sky-blue (same as Home buttons) */
+#view-videos .video-learning {
+  background: var(--blue);
+  border: 1px solid rgba(44, 95, 158, 0.24);
+  padding: 24px;
+}
+
+#view-videos .video-learning > label {
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+#view-videos #video-select {
+  background: var(--white);
+  border: 1.5px solid var(--blue-border);
+}
+
+#view-videos .video-card h3 {
+  font-size: 1.18rem;
+  margin: 0 0 10px;
+  color: var(--navy);
+}
+
+#view-videos .video-placeholder {
+  background: var(--white);
+  border: 1px solid var(--blue-border);
+}
+
+.video-prompt-line {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--navy-soft);
+  white-space: nowrap;
+}
+
+/* Prominent external links */
+.link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--blue-border);
+  background: var(--blue);
+  color: var(--vivid-blue);
+  font-size: 0.94rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.link-pill:hover {
+  background: var(--blue-mid);
+  border-color: var(--vivid-blue);
+}
+
+.link-pill.secondary-link {
+  background: var(--white);
+  border-color: var(--line);
+  color: var(--navy);
+}
+
+.link-pill.secondary-link:hover {
+  background: var(--surface-tint);
+  border-color: var(--navy);
+}
+
+.micrograph-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.topic-links {
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: row;
+  gap: 8px;
+}
+
+.pathogen-lab {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--blue-border);
+}
+
+#classroom #disease-step-buttons {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+#classroom #disease-step-buttons button {
+  border-color: #8eb1d9;
+  background: var(--blue);
+}
+
+#classroom #disease-step-buttons button:not(:disabled):last-child {
+  background: var(--lavender-soft);
+  border-color: var(--lavender-border);
+}
+
+/* =========================================================
+   HEALTH TUTOR: Soft Lavender Tone + Balanced Layout
+   ========================================================= */
+#view-tutor .tutor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+#view-tutor .tutor-lavender-card {
+  background: var(--lavender-bg) !important;
+  border: 1.5px solid var(--lavender-border) !important;
+}
+
+#view-tutor .chat.tutor-lavender-card .chat-toolbar {
+  background: var(--lavender-surface);
+  border-bottom: 1.5px solid var(--lavender-border);
+  align-items: center;
+  padding: 16px 22px;
+}
+
+#view-tutor .chat-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+#view-tutor .chat-toolbar-actions .pill {
+  background: var(--white);
+  border: 1px solid var(--lavender-border);
+  color: var(--navy);
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+#view-tutor .reset-box-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: 9px;
+  border: 1.5px solid #9c82d1;
+  background: var(--white);
+  color: var(--navy);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#view-tutor .reset-box-btn:hover {
+  background: var(--lavender-surface);
+  border-color: var(--lavender-strong);
+}
+
+#view-tutor #messages {
+  background: var(--lavender-bg);
+}
+
+#view-tutor .message.user {
+  background: var(--white);
+  border: 1px solid var(--lavender-border);
+}
+
+#view-tutor #chat-form {
+  background: var(--lavender-surface);
+  border-top: 1.5px solid var(--lavender-border);
+}
+
+#view-tutor .composer {
+  background: var(--white);
+  border: 1.5px solid var(--lavender-border);
+}
+
+#view-tutor .tutor-guide {
+  display: grid;
+  gap: 18px;
+}
+
+#view-tutor .tutor-guide .card {
+  padding: 22px;
+}
+
+#view-tutor .tutor-guide h3 {
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+#view-tutor .suggestion {
+  width: 100%;
+  min-height: 50px;
+  padding: 13px 16px;
+  margin-bottom: 10px;
+  border-radius: 11px;
+  border: 1.5px solid var(--lavender-border);
+  background: var(--white);
+  color: var(--navy);
+  font-size: 0.94rem;
+  font-weight: 650;
+  text-align: left;
+  line-height: 1.45;
+}
+
+#view-tutor .suggestion:last-child {
+  margin-bottom: 0;
+}
+
+#view-tutor .suggestion:hover {
+  background: var(--lavender-surface);
+  border-color: var(--lavender-strong);
+}
+
+#view-tutor .tutor-handoff-card {
+  background: var(--warm) !important;
+  border: 1.5px solid var(--coral-border) !important;
+}
+
+#view-tutor #handoff-question {
+  background: var(--white);
+  min-height: 104px;
+  font-size: 0.94rem;
+  margin-bottom: 14px;
+}
+
+#view-tutor #handoff-submit {
+  width: 100%;
+  min-height: 48px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  background: var(--coral);
+  border: 1.5px solid var(--coral-border);
+  color: var(--navy);
+}
+
+#view-tutor #handoff-submit:hover {
+  background: var(--coral-hover);
+  border-color: var(--coral-strong);
+}
+
+/* Vivid blue footer */
+footer.blue-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+  padding: 16px 4px 24px;
+  border-top: 1.5px solid var(--line);
+  color: var(--vivid-blue) !important;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* =========================================================
+   TEACHER EVALUATION DASHBOARD (Pastel Lavender Selects + Charts)
+   ========================================================= */
+.teacher-dashboard-shell {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--soft);
+}
+
+.teacher-sidebar {
+  background: #f2efe9;
+  border-right: 1px solid var(--line);
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.teacher-account-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.86rem;
+}
+
+.teacher-account-card strong {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--navy);
+}
+
+.teacher-account-card span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  word-break: break-all;
+  font-size: 0.8rem;
+}
+
+.teacher-sidebar-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.teacher-sidebar-actions .button {
+  width: 100%;
+  justify-content: center;
+  min-height: 42px;
+  font-size: 0.88rem;
+  border-radius: 10px;
+}
+
+.teacher-sidebar-actions .btn-coral {
+  background: var(--coral);
+  border: 1.5px solid var(--coral-border);
+  color: var(--navy);
+}
+
+.teacher-sidebar-actions .btn-coral:hover {
+  background: var(--coral-hover);
+  border-color: var(--coral-strong);
+}
+
+.teacher-main {
+  padding: clamp(20px, 3vw, 36px) clamp(18px, 3.5vw, 44px);
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.teacher-top-header {
+  margin-bottom: 18px;
+}
+
+.teacher-top-header h1 {
+  font-size: clamp(1.55rem, 2.5vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+  margin: 0 0 8px;
+}
+
+.teacher-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.teacher-role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--blue);
+  border: 1px solid var(--blue-border);
+  color: var(--navy);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.teacher-meta-text {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.teacher-menu-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+
+.teacher-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.teacher-tabs button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--white);
+  color: var(--navy);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.teacher-tabs button[aria-selected="true"] {
+  background: var(--coral);
+  border-color: var(--coral-strong);
+  color: var(--navy);
+}
+
+.teacher-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 18px;
+  margin-bottom: 18px;
+}
+
+.teacher-filter-group {
+  display: grid;
+  gap: 6px;
+}
+
+.teacher-filter-group label,
+.teacher-filter-group .filter-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Crisp pastel lavender combo boxes (2학년, 전체 날짜, etc.) */
+.teacher-main select {
+  background: #f1eafd !important;
+  border: 1.5px solid #a98ee0 !important;
+  color: var(--navy) !important;
+  font-weight: 700;
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 6px 12px;
+}
+
+.teacher-main select:hover,
+.teacher-main select:focus-visible {
+  background: #e9defc !important;
+  border-color: var(--lavender-strong) !important;
+}
+
+.class-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.class-pills button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--white);
+  color: var(--navy);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.class-pills button[aria-pressed="true"] {
+  background: var(--coral);
+  border-color: var(--coral-strong);
+}
+
+.teacher-filter-bar-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.teacher-filter-bar-3 select,
+.teacher-filter-bar-3 input {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+}
+
+.teacher-filter-bar-3 input {
+  border: 1.5px solid var(--lavender-border);
+  background: var(--white);
+}
+
+.charts-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.chart-card {
+  background: var(--white);
+  border: 1px solid rgba(28, 49, 78, 0.09);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 18px rgba(24, 42, 68, 0.045);
+}
+
+.chart-card h3 {
+  margin: 0 0 4px;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.chart-subtitle {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.chart-svg-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--navy-soft);
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.stage-chart-card {
+  background: var(--white);
+  border: 1px solid rgba(28, 49, 78, 0.09);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 4px 18px rgba(24, 42, 68, 0.045);
+}
+
+.stage-chart-card h3 {
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.type-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.type-filter-pills button {
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--white);
+  color: var(--navy);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.type-filter-pills button[aria-pressed="true"] {
+  background: var(--blue);
+  border-color: var(--blue-strong);
+}
+
+.student-unit-list {
+  display: grid;
+  gap: 12px;
+}
+
+.student-unit-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(28, 49, 78, 0.04);
+}
+
+.student-unit-card > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--blue);
+  border-bottom: 1px solid transparent;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.student-unit-card[open] > summary {
+  border-bottom-color: var(--line);
+}
+
+.student-unit-card > summary::after {
+  content: '⌄';
+  font-size: 1.1rem;
+  transition: transform 0.16s;
+}
+
+.student-unit-card[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.student-unit-body {
+  padding: 16px 18px;
+  display: grid;
+  gap: 10px;
+}
+
+.unit-sub-accordion {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  overflow: hidden;
+}
+
+.unit-sub-accordion > summary {
+  list-style: none;
+  padding: 11px 14px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--navy);
+  background: #fafbfd;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.unit-sub-accordion > summary::before {
+  content: '▸';
+  font-size: 0.85rem;
+  color: var(--blue-strong);
+}
+
+.unit-sub-accordion[open] > summary::before {
+  content: '▾';
+}
+
+.unit-sub-body {
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+  display: grid;
+  gap: 10px;
+}
+
+.unit-entry {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+}
+
+.unit-entry.ai-entry {
+  background: var(--lavender-bg);
+  border-left: 3px solid var(--lavender-strong);
+}
+
+.unit-entry.teacher-entry {
+  background: var(--warm);
+  border-left: 3px solid var(--coral-strong);
+}
+
+.unit-entry h4 {
+  margin: 0 0 4px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.unit-entry p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}
+
+.unit-feedback-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.unit-feedback-form textarea {
+  min-height: 74px;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.unit-feedback-form button {
+  justify-self: end;
+}
+
+.unit-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.unit-action-grid button {
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border: 1.5px solid var(--line);
+  color: var(--navy);
+  background: var(--white);
+}
+
+.unit-action-grid .btn-excel {
+  background: var(--cream-bg);
+  border-color: var(--cream-border);
+}
+
+.unit-action-grid .btn-pdf {
+  background: var(--coral);
+  border-color: var(--coral-border);
+}
+
+.unit-action-grid .btn-preview {
+  background: var(--lavender-bg);
+  border-color: var(--lavender-border);
+}
+
+.unit-action-grid .btn-print {
+  background: var(--blue);
+  border-color: var(--blue-border);
+}
+
+.unit-action-grid button:hover {
+  border-color: var(--navy);
+}
+
+/* =========================================================
+   DIGITAL LEARNING REPORT MODAL & PRINT SHEET
+   ========================================================= */
+.digital-report-dialog {
+  width: min(94vw, 54rem);
+  max-height: 92vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  color: var(--navy);
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(20, 36, 58, 0.24);
+}
+
+.digital-report-dialog::backdrop {
+  background: rgba(24, 40, 64, 0.55);
+}
+
+.digital-report-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--soft);
+}
+
+.digital-report-bar h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+
+.digital-report-bar-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.report-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--lavender-bg);
+  border: 1px solid var(--lavender-border);
+  color: var(--navy);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.report-mode-btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line);
+  background: var(--white);
+  color: var(--navy);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.report-mode-btn[aria-pressed="true"] {
+  background: var(--blue);
+  border-color: var(--vivid-blue);
+  color: var(--vivid-blue);
+}
+
+.pdf-preview-host {
+  display: grid;
+  gap: 10px;
+}
+
+.pdf-preview-frame {
+  width: 100%;
+  height: min(68vh, 640px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.pdf-loading-msg,
+.pdf-mobile-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.report-score-line {
+  font-size: 0.96rem !important;
+  font-weight: 800;
+  color: var(--vivid-blue) !important;
+  margin-bottom: 6px !important;
+}
+
+.report-rubric-list,
+.student-rubric-scores {
+  margin: 6px 0 8px;
+  padding-left: 18px;
+  font-size: 0.86rem;
+  color: var(--navy);
+}
+
+.report-rubric-list li,
+.student-rubric-scores li {
+  margin: 2px 0;
+}
+
+/* Student Activity Record: Teacher Rubric Score Box */
+.student-score-card {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--warm);
+  border: 1.5px solid var(--coral-border);
+  color: var(--navy);
+}
+
+.student-score-card > strong {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--vivid-blue);
+  margin-bottom: 4px;
+}
+
+/* Teacher Rubric Evaluation Tab */
+.rubric-guide-card {
+  padding: 18px 20px;
+  background: var(--lavender-soft);
+  border: 1.5px solid #d5c5f0;
+}
+
+.rubric-guide-card h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.rubric-standards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rubric-standard-item {
+  background: var(--white);
+  border: 1px solid var(--lavender-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.rubric-standard-item strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--vivid-blue);
+  margin-bottom: 4px;
+}
+
+.rubric-standard-item p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--navy-soft);
+}
+
+.rubric-eval-card > summary {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.rubric-eval-card > summary > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rubric-eval-card > summary::after {
+  flex: none;
+  margin-left: 2px;
+}
+
+.rubric-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 78px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+  margin-left: auto;
+}
+
+.rubric-status-badge.done {
+  background: #fde0d6;
+  border: 1.5px solid var(--coral-border);
+  color: var(--navy);
+}
+
+.rubric-status-badge.pending {
+  background: var(--white);
+  border: 1px solid var(--blue-border);
+  color: var(--navy-soft);
+}
+
+.rubric-grading-form {
+  display: grid;
+  gap: 14px;
+}
+
+.rubric-criteria-list {
+  display: grid;
+  gap: 10px;
+}
+
+.rubric-criterion-row {
+  background: var(--lavender-soft);
+  border: 1px solid #d5c5f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.rubric-criterion-head strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--navy);
+}
+
+.rubric-criterion-head p {
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+  color: var(--navy-soft);
+}
+
+.rubric-level-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rubric-level-btn {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--lavender-border);
+  background: var(--white);
+  color: var(--navy);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.rubric-level-btn[aria-pressed="true"] {
+  background: var(--coral);
+  border-color: var(--coral-strong);
+  color: var(--navy);
+}
+
+.rubric-score-input {
+  width: 74px;
+  min-height: 38px !important;
+  text-align: center;
+  font-weight: 800;
+  border: 1.5px solid var(--blue-border);
+  background: var(--white);
+  border-radius: 9px;
+  padding: 4px 8px;
+}
+
+.rubric-total-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--blue);
+  border: 1.5px solid var(--blue-border);
+}
+
+.rubric-total-banner span {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.rubric-total-banner strong {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--vivid-blue);
+}
+
+.rubric-submit-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.rubric-submit-row .button:not(.secondary) {
+  background: var(--coral) !important;
+  border: 1.5px solid var(--coral-border) !important;
+  color: var(--navy) !important;
+  font-weight: 800;
+}
+
+.rubric-submit-row .button:not(.secondary):hover {
+  background: var(--coral-hover) !important;
+  border-color: var(--coral-strong) !important;
+}
+
+.digital-report-close {
+  border: 0;
+  background: transparent;
+  color: var(--navy);
+  font-size: 1.35rem;
+  min-height: 34px;
+  width: 34px;
+  border-radius: 8px;
+}
+
+.digital-report-close:hover {
+  background: var(--blue);
+}
+
+.digital-report-scroll {
+  max-height: calc(92vh - 122px);
+  overflow-y: auto;
+  padding: 20px 24px;
+  background: #f5f4f0;
+}
+
+.digital-report-paper {
+  background: var(--white);
+  border: 1.5px solid #bfd3ec;
+  border-top: 5px solid var(--vivid-blue);
+  border-radius: 12px;
+  padding: 26px 28px;
+  color: var(--navy);
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.digital-report-paper * {
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.digital-report-paper h3.report-title {
+  margin: 0 0 18px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+}
+
+.report-id-grid {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 12px 20px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--lavender-bg);
+  border: 1.5px solid var(--lavender-border);
+  margin-bottom: 22px;
+}
+
+.report-id-grid small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.report-id-grid strong {
+  font-size: 0.96rem;
+  color: var(--navy);
+}
+
+.report-section {
+  margin-top: 22px;
+}
+
+.report-section-title {
+  margin: 0 0 10px;
+  padding-left: 10px;
+  border-left: 3.5px solid var(--blue-strong);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--blue-strong);
+}
+
+.report-block {
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: var(--blue);
+  display: grid;
+  gap: 12px;
+}
+
+.report-block.sky-box {
+  background: var(--blue);
+  border-color: var(--blue-border);
+}
+
+.report-block.cream-box {
+  background: var(--cream-bg);
+  border-color: var(--cream-border);
+}
+
+.report-block.lavender-box {
+  background: var(--lavender-soft);
+  border-color: var(--lavender-border);
+}
+
+.report-block.teacher-box {
+  background: var(--coral);
+  border-color: var(--coral-border);
+}
+
+.report-qa-item h4,
+.report-field-item h4 {
+  margin: 0 0 4px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--navy-soft);
+}
+
+.report-qa-item p,
+.report-field-item p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--navy);
+}
+
+.report-stage-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+
+.report-stage-table th,
+.report-stage-table td {
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  vertical-align: top;
+}
+
+.report-stage-table thead th {
+  background: var(--blue-mid);
+  border-color: var(--blue-border);
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.report-stage-table tbody th {
+  width: 120px;
+  background: var(--lavender-soft);
+  border-color: var(--lavender-border);
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.digital-report-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--white);
+}
+
+.report-color-hint {
+  margin-right: auto;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.digital-report-footer .btn-primary-navy {
+  background: var(--navy);
+  color: var(--white);
+  border: 1px solid var(--navy);
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-weight: 700;
+}
+
+.digital-report-footer .btn-primary-navy:hover {
+  background: var(--blue-strong);
+  border-color: var(--blue-strong);
+}
+
+#digital-print-sheet {
+  display: none;
+}
+
+@media print {
+  html,
+  body,
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body[data-print-digital] > :not(#digital-print-sheet) {
+    display: none !important;
+  }
+  body[data-print-digital] #digital-print-sheet {
+    display: block !important;
+    padding: 8mm;
+    background: #ffffff;
+    color: #1c314e;
+  }
+  body[data-print-digital] .digital-report-paper {
+    border: 1.5px solid #bfd3ec !important;
+    border-top: 5px solid #1a5ec4 !important;
+    padding: 16px 18px;
+  }
+  .report-section {
+    break-inside: avoid-page;
+  }
+}
+
+/* =========================================================
+   MOBILE, TABLET PC & SMARTPHONE PIXEL-PERFECT RESPONSIVE LAYOUT
+   ========================================================= */
+.digital-report-dialog {
+  margin: auto;
+  width: min(calc(100vw - 32px), 54rem);
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1120px) {
+  .charts-grid-3 {
+    gap: 12px;
+  }
+  .chart-card {
+    padding: 15px 14px;
+  }
+}
+
+@media (max-width: 960px) {
+  #class-access {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  #class-access .access-brand {
+    padding: 28px 24px;
+  }
+  #class-access .access-brand-title {
+    margin: 16px 0 8px;
+    font-size: clamp(32px, 5vw, 44px);
+  }
+  #class-access .access-panel {
+    padding: 28px 24px 36px;
+    align-content: start;
+  }
+
+  .teacher-dashboard-shell {
+    grid-template-columns: 1fr;
+  }
+  .teacher-sidebar {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 18px 22px;
+  }
+  .teacher-sidebar-actions {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+  .teacher-main {
+    padding: 22px 22px 32px;
+  }
+  .charts-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .charts-grid-3 > .chart-card:last-child {
+    grid-column: 1 / -1;
+  }
+  .teacher-filter-bar-3,
+  #view-tutor .tutor-layout {
+    grid-template-columns: 1fr;
+  }
+  #view-diseases .disease-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .video-prompt-line {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 640px) {
+  .digital-report-dialog {
+    width: calc(100vw - 20px);
+  }
+  #class-access .access-brand,
+  #class-access .access-panel {
+    padding-inline: 16px;
+  }
+  .teacher-sidebar {
+    padding: 14px 16px;
+  }
+  .teacher-sidebar-actions,
+  .charts-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .charts-grid-3 > .chart-card:last-child {
+    grid-column: auto;
+  }
+  #view-compare table {
+    min-width: 310px;
+  }
+  #classroom .topbar {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+  #classroom .topbar .brand-left {
+    gap: 10px;
+  }
+  #classroom .topbar .brand-mark {
+    width: 42px;
+    height: 42px;
+  }
+  #classroom .topbar .brand-left .brand-main {
+    font-size: 1.02rem;
+  }
+  #classroom .topbar .brand-left small {
+    font-size: 0.84rem;
+  }
+  #classroom .topbar .account {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #classroom .topbar .account .button {
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  #workspace[data-student-view] {
+    width: 100%;
+    max-width: 100%;
+    padding: 14px 16px 24px;
+  }
+
+  #student-toolbar {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  #student-toolbar button,
+  #student-menu summary {
+    min-height: 42px;
+    padding: 6px 12px;
+    font-size: 0.88rem;
+  }
+  #student-menu .activity-tabs {
+    left: 0;
+    right: auto;
+    min-width: min(290px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+  }
+
+  #workspace[data-student-view] .page-heading {
+    padding: 14px 14px;
+    margin: 4px auto 14px;
+  }
+
+  .context-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  .context-bar label {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .context-bar select,
+  .context-bar input {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .student-home-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: 100%;
+  }
+  #classroom .student-home-links button {
+    min-height: 54px;
+    font-size: 0.95rem;
+    padding: 10px 8px;
+  }
+  #classroom .student-home-links .home-banner-btn {
+    min-height: 56px;
+    font-size: 1.06rem;
+  }
+
+  #view-diseases .disease-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #view-diseases .disease-card {
+    padding: 11px 12px;
+    min-height: 54px;
+  }
+  #view-diseases .disease-card strong {
+    font-size: 0.82rem;
+  }
+
+  #view-videos .video-learning,
+  .card,
+  .activity-form {
+    padding: 16px;
+  }
+  #view-tutor .chat {
+    padding: 0;
+  }
+  #view-tutor .chat-toolbar,
+  #view-tutor #messages,
+  #view-tutor #chat-form {
+    padding-inline: 16px;
+  }
+  #view-tutor .tutor-guide .card {
+    padding: 16px;
+  }
+  #view-practice .worksheet-actions {
+    width: 100%;
+  }
+
+  .teacher-main {
+    padding: 16px;
+  }
+  .teacher-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .teacher-tabs button {
+    width: 100%;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .teacher-filter-row {
+    gap: 10px;
+  }
+  .teacher-filter-group {
+    width: 100%;
+  }
+  .teacher-main select {
+    width: 100%;
+    font-size: 16px;
+  }
+  .chart-card,
+  .stage-chart-card {
+    padding: 16px;
+  }
+  .student-unit-card > summary {
+    padding: 12px 14px;
+    font-size: 0.9rem;
+  }
+  .student-unit-body {
+    padding: 14px;
+  }
+  .unit-action-grid,
+  .report-id-grid,
+  .rubric-standards-grid {
+    grid-template-columns: 1fr;
+  }
+  .rubric-level-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .rubric-score-input {
+    grid-column: 1 / -1;
+    width: 100%;
+    font-size: 16px;
+  }
+  .rubric-submit-row {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .rubric-submit-row button {
+    width: 100%;
+  }
+  .pdf-preview-frame {
+    height: 55vh;
+  }
+  .digital-report-scroll {
+    padding: 12px;
+  }
+  .digital-report-paper {
+    padding: 16px;
+  }
+
+  footer.blue-footer {
+    font-size: 0.84rem;
+    padding-inline: 2px;
+  }
+}
+
+@media (max-width: 390px) {
+  #view-diseases .disease-grid {
+    grid-template-columns: 1fr;
+  }
+  #view-diseases .disease-card strong {
+    font-size: 0.92rem;
+  }
+}
