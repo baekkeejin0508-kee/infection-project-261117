@@ -6,6 +6,7 @@ import './classroom-layout.css'
 import './student-classroom.css'
 import './assessment-review.css'
 import './theme-2026.css'
+import './mobile-student.css'
 
 import { assessmentLabel, completeAssessment, feedbackRecords, growthContent, isAttachment, visibleContent } from './assessment-review.js'
 import { REALISTIC_BODY_SVG, renderAnimatedSymptomDots } from './body-map.js'
@@ -285,6 +286,8 @@ function updateDisease() {
   $('#topic-pathogen').textContent = disease.pathogen
   if ($('#topic-summary')) $('#topic-summary').textContent = ''
   $('#topic-source').href = disease.source
+  $('#discussion-source').href = disease.source
+  $('#discussion-source').textContent = `질병관리청 ${disease.name} 원문 ↗`
   $('#topic-question').textContent = disease.question
   media.update(disease)
   for (const card of document.querySelectorAll('[data-disease]')) {

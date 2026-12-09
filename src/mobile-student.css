@@ -1,0 +1,175 @@
+/* Student phone layouts only. Desktop and print layouts retain their existing rules. */
+@media screen and (max-width: 767px) {
+  #classroom .main-shell,
+  #classroom #workspace[data-student-view] {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  #classroom #workspace[data-student-view] { padding: 8px 12px 24px; }
+  #classroom .topbar { padding: 10px 12px; min-height: 62px; }
+  #classroom .topbar .account { min-width: 0; max-width: 100%; }
+  #classroom #student-top-badge { white-space: normal; overflow-wrap: anywhere; }
+
+  /* One persistent menu, anchored to the viewport rather than the last toolbar button. */
+  #classroom #workspace[data-student-view] #student-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 0 12px;
+    padding: 8px 0;
+    background: #f5f9fe;
+  }
+  #classroom #workspace[data-student-view] #student-menu { display: block; order: -1; position: static; }
+  #classroom #workspace[data-student-view] #student-toolbar #student-forward,
+  #classroom #workspace[data-student-view] #student-toolbar #student-disease-list { display: none !important; }
+  #classroom #workspace[data-student-view] #student-toolbar > button,
+  #classroom #student-menu summary {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    max-height: none !important;
+    padding: 8px 10px !important;
+  }
+  #classroom #student-toolbar #student-back,
+  #classroom #student-toolbar #logout { flex: 0 0 44px !important; width: 44px !important; max-width: 44px !important; }
+  #classroom #student-toolbar #logout { margin-left: auto; }
+  #classroom #student-toolbar #student-back .tb-btn-text,
+  #classroom #student-toolbar #logout .tb-btn-text { display: none; }
+  #classroom #student-menu .activity-tabs {
+    position: absolute;
+    inset: calc(100% + 4px) 0 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    max-height: calc(100dvh - 180px);
+    overflow-y: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 10px;
+    z-index: 50;
+  }
+  #classroom #student-menu .activity-tabs button {
+    min-width: 0;
+    min-height: 48px;
+    padding: 8px;
+    font-size: .9rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Keep all ten home destinations visible together on typical phone screens. */
+  #classroom .student-home-links { gap: 8px !important; margin: 0 !important; }
+  #classroom .student-home-links button[data-go] {
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    min-height: 56px !important;
+    padding: 8px !important;
+    gap: 6px !important;
+  }
+  #classroom .student-home-links .btn-menu-illust { width: 26px; height: 26px; }
+  #classroom .student-home-links .btn-label-text {
+    font-size: .9rem;
+    white-space: normal !important;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  #classroom .view, #classroom .view *, #classroom .context-bar > *,
+  #classroom .page-heading-inner > * { min-width: 0; }
+  #classroom .view { scroll-margin-top: 72px; }
+  #classroom .view :is(h2, h3, p, a, label, strong, small, .pill),
+  #classroom .context-bar { overflow-wrap: anywhere; }
+  #classroom .view :is(button, .button, .pill),
+  #classroom .chance-btn, #classroom .ctx-alias-pill, #classroom #my-team {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #classroom .view :is(input, select, textarea), #classroom .context-bar :is(input, select) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
+  #classroom .view :is(img, video, audio, iframe) { max-width: 100%; }
+  #classroom #view-videos :is(.video-placeholder, .video-play) { width: 100%; min-width: 0; max-width: 100%; }
+  #classroom .view :is(.card, .activity-form) { padding: 14px; }
+  #classroom .view :is(.compare-layout, .tutor-layout, .form-grid, .resource-grid,
+    .video-card, .pathogen-lab, .sb-title-link-grid, .sb-scene-role-row,
+    .sb-external-tools, .quiz-awards-strip, .records-filter-controls) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #classroom .context-bar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+  #classroom .context-bar label { flex-direction: column; align-items: stretch; }
+  #classroom .context-bar :is(select, input) { width: 100%; }
+  #classroom #assigned-group { flex-wrap: wrap; }
+  #classroom .view :is(.section-heading, .topic-detail, .sb-book-header, .sb-editor-top,
+    .sb-hub-head, .sb-leader-top, .quiz-rank-head) { flex-wrap: wrap; gap: 10px; }
+  #classroom .view :is(.record-actions, .case-buttons, .sb-preset-btns, .sb-hub-actions,
+    .sb-voice-controls, .sb-voice-quick-row, .quiz-top-tools, .quiz-stage-nav) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    gap: 8px;
+  }
+  #classroom .view :is(.record-actions, .sb-voice-controls, .sb-hub-actions) .button { width: 100%; }
+  #classroom #view-compare table { min-width: 0; table-layout: fixed; font-size: .8rem; }
+  #classroom #view-compare :is(th, td) { padding: 8px 5px; overflow-wrap: anywhere; }
+  #classroom #disease-step-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #classroom #disease-step-buttons button { padding: 8px; white-space: normal; }
+  #classroom #view-tutor #chat-form { flex-wrap: wrap; }
+  #classroom #view-tutor #chat-form textarea { flex-basis: 100%; }
+
+  /* Every ebook step remains reachable without sideways swiping. */
+  #classroom .sb-step-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+    gap: 8px;
+  }
+  #classroom .sb-step-btn { white-space: normal !important; padding: 8px 6px; min-height: 44px; }
+  #classroom .sb-book-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #classroom .sb-page-dots, #classroom .sb-page-indicator { grid-column: 1 / -1; justify-self: center; }
+  #classroom .quiz-12stage-graph { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px; }
+  #classroom .qs-bar-name { white-space: normal; overflow: visible; text-overflow: clip; }
+  #classroom .quiz-stat-pill { flex-wrap: wrap; padding: 7px 10px; }
+  #classroom .records-scope-tabs { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+  .ebook-flip-dialog { max-height: 94dvh; overflow-y: auto; }
+  .ebook-flip-dialog :is(.efm-topbar, .efm-actions, .efm-title-wrap) { min-width: 0; max-width: 100%; }
+  .ebook-flip-dialog .button { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+  /* On a phone the current illustration and text stack at full reading width.
+     The same book state and page controls still select the current scene. */
+  :is(#classroom, .ebook-flip-dialog) .hc-scene { perspective: none; }
+  :is(#classroom, .ebook-flip-dialog) .hc-book { width: 100%; height: auto; transform: none; transition: none; }
+  :is(#classroom, .ebook-flip-dialog) :is(.hc-book-shadow, .hc-thickness-edge) { display: none; }
+  :is(#classroom, .ebook-flip-dialog) .hc-leaf {
+    display: none; position: static; width: 100%; height: auto; transform: none; transition: none;
+  }
+  :is(#classroom, .ebook-flip-dialog) .hc-face {
+    display: none; position: static; transform: none; overflow: visible; backface-visibility: visible;
+  }
+  :is(#classroom, .ebook-flip-dialog) .state-front .hc-leaf[data-leaf="0"],
+  :is(#classroom, .ebook-flip-dialog) .state-front .hc-leaf[data-leaf="0"] .hc-front,
+  :is(#classroom, .ebook-flip-dialog) .state-back .hc-leaf:last-child,
+  :is(#classroom, .ebook-flip-dialog) .state-back .hc-leaf:last-child .hc-back,
+  :is(#classroom, .ebook-flip-dialog) .state-open .hc-leaf.is-flipped:has(+ .hc-leaf:not(.is-flipped)),
+  :is(#classroom, .ebook-flip-dialog) .state-open .hc-leaf.is-flipped:has(+ .hc-leaf:not(.is-flipped)) .hc-back,
+  :is(#classroom, .ebook-flip-dialog) .state-open .hc-leaf.is-flipped + .hc-leaf:not(.is-flipped),
+  :is(#classroom, .ebook-flip-dialog) .state-open .hc-leaf.is-flipped + .hc-leaf:not(.is-flipped) .hc-front { display: block; }
+  :is(#classroom, .ebook-flip-dialog) :is(.hc-paper, .hc-paper-inner) { height: auto; max-height: none; overflow: visible; }
+  :is(#classroom, .ebook-flip-dialog) .hc-cover { height: auto; min-height: 360px; }
+  :is(#classroom, .ebook-flip-dialog) .hc-gold-frame { min-width: 0; gap: 14px; }
+  :is(#classroom, .ebook-flip-dialog) .hc-art-img-box { height: 180px; flex: none; }
+  :is(#classroom, .ebook-flip-dialog) .ebook-dialogue-text { font-size: 1rem; line-height: 1.65; }
+  .ebook-flip-dialog .efm-stage-wrap { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+  .ebook-flip-dialog .efm-side-nav { display: none; }
+  .digital-report-dialog { max-width: calc(100vw - 16px); }
+}
