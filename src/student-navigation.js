@@ -3,18 +3,25 @@ export function createStudentNavigation(activate) {
   const workspace = document.querySelector('#workspace')
   const menu = document.querySelector('#student-menu')
   const back = document.querySelector('#student-back')
+  const forward = document.querySelector('#student-forward')
   const home = document.querySelector('#student-home')
   const backToList = document.querySelector('#student-disease-list')
   const previousTopic = document.querySelector('#previous-disease')
   const nextTopic = document.querySelector('#next-disease')
 
   let trail = []
+  let forwardTrail = []
   let current = null
-  let goingBack = false
+  let navigatingHistory = false
 
   function refresh() {
     workspace.dataset.studentView = current?.view || 'learn'
-    back.hidden = trail.length === 0
+    back.hidden = false
+    back.disabled = trail.length === 0
+    if (forward) {
+      forward.hidden = false
+      forward.disabled = forwardTrail.length === 0
+    }
     home.hidden = workspace.dataset.studentView === 'learn'
     backToList.hidden = workspace.dataset.studentView !== 'materials'
     const choices = [...disease.options]
@@ -27,8 +34,9 @@ export function createStudentNavigation(activate) {
 
   function visit(view) {
     const next = { view, disease: disease.value }
-    if (current && !goingBack && (current.view !== next.view || current.disease !== next.disease)) {
+    if (current && !navigatingHistory && (current.view !== next.view || current.disease !== next.disease)) {
       trail.push(current)
+      forwardTrail = []
       if (trail.length > 40) trail.shift()
     }
     current = next
@@ -36,22 +44,35 @@ export function createStudentNavigation(activate) {
     refresh()
   }
 
+  function applyEntry(entry) {
+    navigatingHistory = true
+    if (entry.disease && disease.value !== entry.disease) {
+      disease.value = entry.disease
+      disease.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+    activate(entry.view)
+    navigatingHistory = false
+  }
+
   function restore() {
     const prior = trail.pop()
     if (!prior) return
-    goingBack = true
-    if (prior.disease && disease.value !== prior.disease) {
-      disease.value = prior.disease
-      disease.dispatchEvent(new Event('change', { bubbles: true }))
-    }
-    activate(prior.view)
-    goingBack = false
+    if (current) forwardTrail.push(current)
+    applyEntry(prior)
+  }
+
+  function goForward() {
+    const next = forwardTrail.pop()
+    if (!next) return
+    if (current) trail.push(current)
+    applyEntry(next)
   }
 
   menu.addEventListener('toggle', () => {
     if (menu.open && !current) visit('learn')
   })
   back.addEventListener('click', restore)
+  forward?.addEventListener('click', goForward)
   home.addEventListener('click', () => activate('learn'))
   backToList.addEventListener('click', () => activate('diseases'))
 
@@ -66,9 +87,9 @@ export function createStudentNavigation(activate) {
   previousTopic.addEventListener('click', () => stepTopic(-1))
   nextTopic.addEventListener('click', () => stepTopic(1))
   disease.addEventListener('change', () => {
-    if (current?.view === 'materials' && !goingBack) visit('materials')
+    if (current?.view === 'materials' && !navigatingHistory) visit('materials')
     else {
-      if (current && !goingBack) current.disease = disease.value
+      if (current && !navigatingHistory) current.disease = disease.value
       refresh()
     }
   })

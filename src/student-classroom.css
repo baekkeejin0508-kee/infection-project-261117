@@ -8,6 +8,7 @@
 #workspace[data-student-view="learn"] .context-bar,
 #workspace[data-student-view="diseases"] .context-bar,
 #workspace[data-student-view="videos"] .context-bar,
+#workspace[data-student-view="quiz"] .context-bar,
 #workspace[data-student-view="records"] .context-bar{display:none}
 #workspace[data-student-view="learn"] #student-menu{display:none}
 #student-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 16px}
@@ -17,8 +18,7 @@
 #student-toolbar #student-disease-list{background:#f8efd8}
 #student-menu{position:relative}
 #student-menu summary{display:flex;align-items:center;list-style:none}
-#student-menu summary::before{content:'＋';margin-right:5px}
-#student-menu[open] summary::before{content:'−'}
+#student-menu summary::-webkit-details-marker{display:none}
 #student-menu .activity-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:min(320px,78vw);gap:6px;position:absolute;top:calc(100% + 4px);left:0;z-index:5;padding:8px;margin:0;background:#fff;border:1px solid #d3dce7;border-radius:10px;box-shadow:0 5px 18px #20304a20}
 #student-menu .activity-tabs button{min-height:44px}
 .student-home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:740px}

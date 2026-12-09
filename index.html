@@ -19,14 +19,13 @@
             </span>
           </a>
           <div class="account">
-            <button id="open-tutor-connection" class="button btn-coral-header small" type="button" aria-haspopup="dialog" hidden>OpenAI 연결 설정</button>
-            <a class="button btn-coral-header small" hidden href="/teachermonitor" id="teacher-monitor-link">교사 대시보드 ↗</a>
-            <button id="logout" type="button" class="button small">로그아웃</button>
+            <span id="student-top-badge" class="pill" hidden></span>
           </div>
         </header>
         <main id="workspace" tabindex="-1">
           <div id="student-toolbar" aria-label="화면 이동">
-            <button id="student-back" type="button" hidden>← 이전</button>
+            <button id="student-back" type="button" aria-label="이전" title="이전"><svg class="nav-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span class="tb-btn-text">이전</span></button>
+            <button id="student-forward" type="button" aria-label="다음" title="다음"><span class="tb-btn-text">다음</span><svg class="nav-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
             <button id="student-home" type="button" hidden>
               <svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.8"/></svg>
               <span>홈</span>
@@ -36,19 +35,27 @@
               <summary>메뉴</summary>
               <nav class="activity-tabs" aria-label="수업 활동">
                 <button type="button" data-view="materials">학습자료</button>
-                <button type="button" data-view="compare">증상 비교</button>
-                <button type="button" data-view="discuss">모둠 토의</button>
+                <button type="button" data-view="compare">증상비교</button>
+                <button type="button" data-view="discuss">모둠토의</button>
                 <button type="button" data-view="practice">모의실습</button>
-                <button type="button" data-view="tutor">보건 튜터</button>
+                <button type="button" data-view="storybook">전자책</button>
+                <button type="button" data-view="quiz">퀴즈풀기</button>
+                <button type="button" data-view="tutor">보건튜터</button>
                 <button type="button" data-view="records">활동기록</button>
                 <button type="button" data-view="videos">교육영상</button>
                 <button type="button" data-view="diseases">감염병</button>
               </nav>
             </details>
+            <button id="logout" type="button" class="toolbar-logout-btn laser-box-btn" aria-label="로그아웃" title="로그아웃">
+              <svg class="logout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span class="tb-btn-text">로그아웃</span>
+            </button>
           </div>
           <div class="page-heading">
             <div class="page-heading-inner">
+              <button id="tutor-chance-btn" type="button" class="chance-btn tutor-chance-btn laser-box-btn" hidden>💡 보건 튜터 찬스</button>
               <h1 id="page-title">감염병 탐구</h1>
+              <button id="teacher-chance-btn" type="button" class="chance-btn teacher-chance-btn laser-box-btn" hidden>🙋 선생님 찬스</button>
               <span id="page-source-badge" class="page-source-badge" hidden>질병관리청 아프지마 TV</span>
               <p id="page-description" hidden></p>
             </div>
@@ -57,23 +64,21 @@
             <label>감염병<select id="disease"></select></label>
             <label id="manual-group">모둠 별명 <input id="group" maxlength="40" placeholder="예: 햇살 모둠" /></label>
             <div id="assigned-group" class="assigned-group" hidden>
-              <span id="student-alias"></span>
-              <span>내 모둠 <strong id="my-team">편성 대기</strong></span>
+              <span id="student-alias" class="ctx-alias-pill"></span>
+              <strong id="my-team" class="ctx-team-pill">편성 대기</strong>
               <button id="refresh-team" class="button secondary small" type="button">모둠 확인</button>
             </div>
           </div>
 
           <section id="view-learn" class="view" aria-label="홈">
             <nav class="student-home-links" aria-label="활동 선택">
-              <button type="button" class="home-banner-btn" data-go="learn" aria-current="page">
-                <svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.8"/></svg>
-                <span>홈</span>
-              </button>
               <button type="button" data-go="materials">학습자료</button>
-              <button type="button" data-go="compare">증상 비교</button>
-              <button type="button" data-go="discuss">모둠 토의</button>
+              <button type="button" data-go="compare">증상비교</button>
+              <button type="button" data-go="discuss">모둠토의</button>
               <button type="button" data-go="practice">모의실습</button>
-              <button type="button" data-go="tutor">보건 튜터</button>
+              <button type="button" data-go="storybook" class="home-accent-story">전자책</button>
+              <button type="button" data-go="quiz" class="home-accent-quiz">퀴즈풀기</button>
+              <button type="button" data-go="tutor">보건튜터</button>
               <button type="button" data-go="records">활동기록</button>
               <button type="button" data-go="videos">교육영상</button>
               <button type="button" data-go="diseases">감염병</button>
@@ -157,16 +162,8 @@
             <div class="compare-layout">
               <div class="body-card card">
                 <h2 id="map-title"></h2>
-                <div class="body-map">
-                  <svg viewBox="0 0 240 360" role="img" aria-label="증상 관찰 위치를 설명하는 인체 개념도">
-                    <g fill="#eee" stroke="#888" stroke-width="2">
-                      <circle cx="120" cy="49" r="28"/>
-                      <path d="M103 78v15h-17c-10 0-16 9-18 19L49 200c-3 15 14 19 18 5l20-65-5 94 9 102c1 13 21 13 21 0l8-91 8 91c0 13 20 13 21 0l9-102-5-94 20 65c4 14 21 10 18-5l-19-88c-2-10-8-19-18-19h-17V78"/>
-                    </g>
-                    <g id="symptom-points" fill="#e04d27"></g>
-                  </svg>
-                </div>
-                <p class="symptom-key">관찰 부위 표시</p>
+                <div id="body-map-host" class="body-map"></div>
+                <p class="symptom-key"><span class="red-dot-legend" aria-hidden="true"></span> 관찰 부위 실시간 추적 표시</p>
                 <div id="symptom-tags" class="tags"></div>
               </div>
               <div class="card compare-table-card">
@@ -203,7 +200,10 @@
               <a class="link-pill" href="https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6676" target="_blank" rel="noopener noreferrer">질병관리청 백일해 원문 ↗</a>
             </details>
             <form id="discussion-form" class="card activity-form">
-              <h2>모둠 예방 계획 작성</h2>
+              <div class="section-heading" style="margin-top:0">
+                <h2>모둠 예방 계획 작성</h2>
+                <button id="discussion-example-btn" type="button" class="button secondary small laser-box-btn">📝 예시</button>
+              </div>
               <label for="discussion-observation">1. 관찰한 문제 · 추가 확인 정보</label>
               <textarea id="discussion-observation" data-draft rows="3" maxlength="2500" required placeholder="추가로 확인할 정보를 적어보세요."></textarea>
               <label for="discussion-plan">2. 예방 · 간호 계획과 근거</label>
@@ -306,6 +306,207 @@
             </form>
           </section>
 
+          <!-- NEW VIEW: 전자책 시나리오 (6단계 한 줄 파스텔 버튼 + 시나리오 -> 전자책 + 5인 다중화자 음성 + 직접 녹음 출간) -->
+          <section id="view-storybook" class="view" aria-label="전자책" hidden>
+            <nav id="sb-step-nav" class="sb-step-nav" aria-label="전자책 단계 선택">
+              <button type="button" data-sb-step="leader" class="sb-step-btn step-coral laser-box-btn" aria-pressed="true">모둠대표선정</button>
+              <button type="button" data-sb-step="tools" class="sb-step-btn step-blue laser-box-btn" aria-pressed="false">제작도구</button>
+              <button type="button" data-sb-step="scenario" class="sb-step-btn step-mint laser-box-btn" aria-pressed="false">시나리오</button>
+              <button type="button" data-sb-step="voice" class="sb-step-btn step-peach laser-box-btn" aria-pressed="false">음성녹음</button>
+              <button type="button" data-sb-step="ebook" class="sb-step-btn step-sky laser-box-btn" aria-pressed="false">전자책</button>
+              <button type="button" data-sb-step="submit" class="sb-step-btn step-lavender laser-box-btn" aria-pressed="false">모둠제출</button>
+            </nav>
+
+            <!-- 1. 모둠 대표 선정 -->
+            <div class="card sb-leader-card sb-step-panel" data-sb-panel="leader">
+              <div class="sb-leader-top">
+                <div>
+                  <h2>모둠 대표 선정</h2>
+                  <p class="sb-guide-lines">모둠 대표 선정 : 모둠원 누구라도 가능<br>모둠 제출 : 선정된 대표 학생만 제출(최대 3회)</p>
+                </div>
+                <div class="sb-badges-row">
+                  <span id="sb-team-badge" class="pill">제출 모둠: 확인 중</span>
+                  <span id="sb-my-alias-badge" class="pill">내 꽃별명</span>
+                  <span id="sb-attempt-badge" class="pill sb-attempt-pill">제출 횟수: 0 / 3회</span>
+                </div>
+              </div>
+              <div class="sb-leader-action-row">
+                <button id="sb-leader-focus-btn" type="button" class="button btn-coral-action small laser-box-btn">모둠 대표 선정</button>
+              </div>
+              <div class="sb-leader-select-box">
+                <strong id="sb-current-leader" class="sb-current-leader-line">현재 모둠 대표: 미선정</strong>
+                <div id="sb-leader-chips" class="sb-leader-chips" role="group" aria-label="모둠 대표 꽃별명 선택"></div>
+              </div>
+            </div>
+
+            <!-- 2. 모둠 제출 -->
+            <div class="card sb-submit-panel sb-step-panel" data-sb-panel="submit" hidden>
+              <h2>모둠 제출</h2>
+              <p class="muted">선정된 모둠 대표 학생이 최종 전자책과 음성을 제출합니다. (수정 포함 최대 3회 제출 가능, 교사 화면에는 최종 제출본만 전달)</p>
+              <div class="sb-submit-summary">
+                <span id="sb-submit-team-info" class="pill"></span>
+                <span id="sb-submit-attempt-info" class="pill sb-attempt-pill"></span>
+                <span id="sb-submit-audio-info" class="pill"></span>
+              </div>
+              <div class="sb-submit-box">
+                <p id="sb-submit-hint" class="muted"></p>
+                <button id="sb-submit-btn" type="button" class="button btn-coral-action laser-box-btn">📖 전자책 모둠 제출하기</button>
+              </div>
+            </div>
+
+            <!-- 3. 제작 도구 -->
+            <div class="card sb-external-hub-card sb-step-panel" data-sb-panel="tools" hidden>
+              <div class="sb-hub-head">
+                <div>
+                  <h2>디지털 그림책 · AI 스토리북 도구 활용하여 전자책 만들기</h2>
+                  <p class="muted">외부 도구는 무료 버전/학급 코드로 안전하게 연결됩니다.</p>
+                </div>
+                <div class="sb-hub-actions">
+                  <button id="sb-copy-scenario-btn" type="button" class="button secondary small laser-box-btn">📋 시나리오 전체 복사</button>
+                  <button id="sb-export-epub-btn" type="button" class="button btn-coral-action small laser-box-btn">📥 EPUB 전자책 내려받기</button>
+                </div>
+              </div>
+              <div id="sb-external-tools" class="sb-external-tools"></div>
+            </div>
+
+            <!-- 4. 모의 실습 전자책 시나리오 만들기 (전자책보다 먼저!) -->
+            <form id="storybook-form" class="card activity-form sb-editor-form sb-step-panel" data-sb-panel="scenario" hidden>
+              <div class="sb-editor-top">
+                <div>
+                  <h2>모의 실습 전자책 시나리오 만들기</h2>
+                  <p class="muted">결핵 모범 시나리오(모란·백합·동백·코스모스)를 참고하거나 우리 모둠의 토의·모의실습 내용을 불러와 완성하세요. 입력한 내용은 전자책 본문과 AI 자동 음성에 즉시 반영됩니다.</p>
+                </div>
+                <div class="sb-preset-btns">
+                  <button id="sb-load-tb-exemplar" type="button" class="button secondary small laser-box-btn">📘 결핵 모의실습 예시 시나리오</button>
+                  <button id="sb-autofill-btn" type="button" class="button btn-lavender-action small laser-box-btn">🪄 우리 모둠토의·실습 내용 불러오기</button>
+                </div>
+              </div>
+
+              <div id="sb-exemplar-notice" class="sb-exemplar-notice" hidden></div>
+
+              <div class="sb-title-link-grid">
+                <div class="sb-field-col">
+                  <label for="storybook-title">전자책 제목</label>
+                  <input id="storybook-title" type="text" maxlength="80" required placeholder="예: 별빛 모둠의 결핵 예방 전자책">
+                </div>
+                <div class="sb-field-col">
+                  <label for="sb-external-url">외부 제작 전자책 공유 링크 <span class="muted">(선택 · Book Creator / 캔바 / 투닝 등)</span></label>
+                  <input id="sb-external-url" type="url" maxlength="300" placeholder="https://...">
+                </div>
+              </div>
+
+              <div id="sb-scenes-editor" class="sb-scenes-editor"></div>
+            </form>
+
+            <!-- 5. 음성 녹음 -->
+            <div class="card sb-voice-panel sb-step-panel" data-sb-panel="voice" hidden>
+              <h2>모둠 대표 직접 음성 녹음 &amp; AI 다중 화자 음성 설정</h2>
+              <p class="muted">시나리오를 입력하면 5명의 목소리가 서로 다르게 AI 자동 낭독됩니다. 학생이 직접 녹음하면 녹음한 음성이 전자책에 함께 출간되어 교사에게 전달됩니다. (수정 포함 최대 3회)</p>
+              <div class="sb-mic-practice-card">
+                <button id="sb-record-mic-btn" type="button" class="button btn-coral-action laser-box-btn">🎙️ 모둠 대표 직접 음성 녹음하기</button>
+                <span id="sb-mic-status" class="muted">녹음 버튼을 눌러 전자책 대사를 직접 녹음할 수 있습니다.</span>
+                <audio id="sb-recorded-audio" controls hidden></audio>
+              </div>
+              <div class="sb-voice-quick-row">
+                <button id="sb-voice-preview-btn" type="button" class="button secondary small laser-box-btn">🔊 AI 5인 자동 음성 미리듣기</button>
+                <button id="sb-voice-stop-btn" type="button" class="button secondary small laser-box-btn">⏹️ 멈추기</button>
+                <button id="sb-go-ebook-btn" type="button" class="button btn-lavender-action small laser-box-btn">📖 전자책 미리보기로 이동 →</button>
+              </div>
+            </div>
+
+            <!-- 6. 전자책 미리보기 & 모둠 대표 음성 낭독 -->
+            <div class="card sb-book-viewer-card sb-step-panel" data-sb-panel="ebook" hidden>
+              <div class="sb-book-header">
+                <div>
+                  <h2>전자책 미리보기 &amp; 모둠 대표 음성 낭독</h2>
+                  <p id="sb-voice-status" class="muted">음성 읽기를 누르면 시나리오 대사를 자연스러운 대화체로 읽으며 전자책 페이지가 자동으로 넘어갑니다.</p>
+                </div>
+                <div class="sb-voice-controls">
+                  <button id="sb-speak-btn" type="button" class="button btn-coral-action laser-box-btn">🔊 전체 전자책 음성 읽기</button>
+                  <button id="sb-speak-current-btn" type="button" class="button secondary small laser-box-btn">현재 장면 읽기</button>
+                  <button id="sb-stop-btn" type="button" class="button secondary small laser-box-btn" disabled>⏹️ 멈추기</button>
+                  <button id="sb-open-flip-modal" type="button" class="button btn-lavender-action small laser-box-btn">📖 전자책 미리보기 (3D 책넘김)</button>
+                  <button id="sb-share-link-btn" type="button" class="button secondary small laser-box-btn">🔗 공유 주소 복사</button>
+                  <label class="sb-rate-label">속도
+                    <select id="sb-rate-select">
+                      <option value="0.9">천천히 (0.9x)</option>
+                      <option value="1.0" selected>보통 (1.0x)</option>
+                      <option value="1.15">조금 빠르게 (1.15x)</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <div id="sb-ebook-recorded-bar" class="sb-ebook-recorded-bar" hidden>
+                <strong>🎙️ 모둠 대표 직접 녹음 오디오 (전자책 출간 포함)</strong>
+                <audio id="sb-ebook-recorded-audio" controls></audio>
+              </div>
+
+              <div id="sb-book-stage" class="sb-book-stage" aria-live="polite"></div>
+
+              <div class="sb-book-nav">
+                <button id="sb-prev-page" type="button" class="button secondary small laser-box-btn">◀ 이전 쪽</button>
+                <div id="sb-page-dots" class="sb-page-dots"></div>
+                <span id="sb-page-indicator" class="sb-page-indicator">1 / 5 페이지</span>
+                <button id="sb-next-page" type="button" class="button secondary small laser-box-btn">다음 쪽 ▶</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- NEW VIEW: 퀴즈 풀기 (S코인 + 무지개 12단계 그래프 + 2줄 상장 + 보건왕 축포·풍선 + 코인 주머니 + 실시간 순위) -->
+          <section id="view-quiz" class="view" aria-label="퀴즈 풀기" hidden>
+            <div class="card quiz-hero-card">
+              <div class="quiz-top-stats">
+                <div class="quiz-stat-pill coin-pill"><span class="s-coin-icon" aria-hidden="true">S</span> 내 코인 <strong id="quiz-coin-count">0</strong></div>
+                <div id="quiz-stage-summary" class="quiz-stat-pill stage-pill">📍 현재 성취: 0 / 12단계 (0%)</div>
+                <div id="quiz-current-award" class="quiz-stat-pill award-pill">🎯 3단계 달성 시 브론즈·도전상 획득</div>
+                <div class="quiz-top-tools">
+                  <button id="quiz-sound-toggle" type="button" class="button secondary small" aria-pressed="true">🔊 효과음 켜짐</button>
+                  <button id="quiz-reset-review" type="button" class="button secondary small">🔄 복습 초기화</button>
+                </div>
+              </div>
+
+              <h2 class="quiz-graph-title">감염병 12단계 정복 실시간 그래프 (원하는 단계를 클릭해 풀어보세요)</h2>
+              <div id="quiz-12stage-graph" class="quiz-12stage-graph" role="group" aria-label="12종 감염병 단계 그래프"></div>
+              <div id="quiz-awards-strip" class="quiz-awards-strip"></div>
+            </div>
+
+            <div id="quiz-finale-banner" class="card quiz-finale-banner" hidden>
+              <div>
+                <h2>🎊 축하합니다! 12단계 마스터·보건왕 달성 👑</h2>
+                <p>12종 감염병 36문항을 모두 완주했습니다. 아래 실시간 순위에서 내 꽃별명 순위를 확인하세요.</p>
+              </div>
+              <button id="quiz-celebrate-again" type="button" class="button btn-coral-action laser-box-btn">🎈 축포 &amp; 풍선·효과음 다시 보기</button>
+            </div>
+
+            <div class="card quiz-play-card">
+              <div class="quiz-play-head">
+                <h2 id="quiz-stage-heading">1단계 / 12단계 · 인플루엔자 퀴즈 (3문항)</h2>
+                <span id="quiz-stage-pill" class="pill">3문항을 모두 맞히면 단계 완주</span>
+              </div>
+              <div id="quiz-questions-list" class="quiz-questions-list"></div>
+              <div class="quiz-stage-nav">
+                <button id="quiz-prev-stage" type="button" class="button secondary laser-box-btn">← 이전 감염병 단계</button>
+                <button id="quiz-next-stage" type="button" class="button btn-coral-action laser-box-btn">다음 감염병 단계 →</button>
+              </div>
+            </div>
+
+            <div class="quiz-competition-grid">
+              <article class="card quiz-dual-card">
+                <h2 id="quiz-team-chart-title">💰 코인 주머니</h2>
+                <div id="quiz-dual-chart" class="quiz-dual-chart"></div>
+              </article>
+
+              <article class="card quiz-rank-card">
+                <div class="quiz-rank-head">
+                  <h2>🏆 실시간 순위</h2>
+                  <button id="quiz-refresh-rank" type="button" class="button secondary small laser-box-btn">순위 새로고침 ↻</button>
+                </div>
+                <div id="quiz-leaderboard-list" class="quiz-leaderboard-list" aria-live="polite"></div>
+              </article>
+            </div>
+          </section>
+
           <section id="view-records" class="view" aria-label="활동기록" hidden>
             <details id="growth-records">
               <summary>개인 성장기록 작성</summary>
@@ -325,15 +526,32 @@
                 <button id="download-records" class="button secondary small" type="button">기록 내려받기 ↓</button>
               </div>
             </div>
-            <label class="filter-label">종류
-              <select id="record-filter">
-                <option value="all">전체 기록</option>
-                <option value="question">보건 튜터</option>
-                <option value="discussion">모둠 토의</option>
-                <option value="handoff">성장기록 · 교사 질문</option>
-                <option value="submission">모의실습</option>
-              </select>
-            </label>
+            <div class="records-filter-panel card">
+              <div class="records-scope-tabs" role="group" aria-label="활동기록 보기 기준">
+                <button type="button" data-record-scope="all" aria-pressed="true">전체 보기</button>
+                <button type="button" data-record-scope="team" aria-pressed="false">모둠별 보기</button>
+                <button type="button" data-record-scope="alias" aria-pressed="false">개인별(꽃별명) 보기</button>
+              </div>
+              <div class="records-filter-controls">
+                <label id="record-team-wrap" class="filter-label" hidden>모둠 선택
+                  <select id="record-team-filter"></select>
+                </label>
+                <label id="record-alias-wrap" class="filter-label" hidden>꽃별명 선택
+                  <select id="record-alias-filter"></select>
+                </label>
+                <label class="filter-label">활동 종류
+                  <select id="record-filter">
+                    <option value="all">전체 기록</option>
+                    <option value="question">보건 튜터</option>
+                    <option value="discussion">모둠 토의</option>
+                    <option value="submission">모의실습</option>
+                    <option value="storybook">전자책</option>
+                    <option value="quiz">퀴즈 성취</option>
+                    <option value="handoff">성장기록 · 교사 질문</option>
+                  </select>
+                </label>
+              </div>
+            </div>
             <div id="records-list" class="records-list" aria-live="polite"></div>
             <div class="local-controls">
               <button id="clear-local" class="text-button" type="button">이 기기 임시 기록 지우기</button>

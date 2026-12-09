@@ -140,8 +140,23 @@ export function createHandler(services) {
       }
 
       if (event.httpMethod === 'GET' && route === 'class-profile') {
-        if (typeof services.getClassProfile !== 'function') return reply(200, { alias: '', team: '' })
+        if (typeof services.getClassProfile !== 'function') return reply(200, { alias: '', team: '', teammates: [], teamLeaderAlias: '' })
         return reply(200, await services.getClassProfile(user))
+      }
+
+      if (event.httpMethod === 'POST' && route === 'team-leader') {
+        if (typeof services.setTeamLeader !== 'function') throw new HttpError(503, '모둠 대표 설정 기능을 사용할 수 없습니다.')
+        const body = parseJsonBody(event)
+        const leaderAlias = text(body.leaderAlias, '모둠 대표 별명', 40)
+        const team = typeof body.team === 'string' ? body.team.trim().slice(0, 40) : ''
+        return reply(200, await services.setTeamLeader(user, { leaderAlias, team }))
+      }
+
+      if (event.httpMethod === 'GET' && route === 'quiz-leaderboard') {
+        if (typeof services.getQuizLeaderboard !== 'function') return reply(200, { rankings: [], teamMembers: [] })
+        const grade = parseIntParam(query.grade, '학년', 1, 3, false)
+        const classNumber = parseIntParam(query.class, '반', 1, 5, false)
+        return reply(200, await services.getQuizLeaderboard(user, { grade, classNumber }))
       }
 
       if (event.httpMethod === 'GET' && route === 'class-roster') {
@@ -212,12 +227,14 @@ export function createHandler(services) {
         return reply(200, { ...result, ...record })
       }
 
-      if (!['discussion', 'handoff', 'submission'].includes(body.kind)) {
+      if (!['discussion', 'handoff', 'submission', 'storybook', 'quiz'].includes(body.kind)) {
         throw new HttpError(400, '지원하지 않는 기록 종류입니다.')
       }
-      const content = text(body.content, '활동 내용', 12000)
-      await services.limit(user.uid, 'records', 60)
-      return reply(200, await services.save(user, { kind: body.kind, group, disease, content }))
+      const maxLen = body.kind === 'storybook' ? 16000 : 12000
+      const content = text(body.content, '활동 내용', maxLen)
+      const meta = body.meta && typeof body.meta === 'object' && !Array.isArray(body.meta) ? body.meta : null
+      await services.limit(user.uid, 'records', 120)
+      return reply(200, await services.save(user, { kind: body.kind, group, disease, content, ...(meta ? { meta } : {}) }))
     } catch (error) {
       const payload = {
         error: error.status ? error.message : '서버에서 처리하지 못했습니다. 연결 설정을 확인하고 잠시 후 다시 시도해 주세요.',

@@ -98,6 +98,11 @@ export function buildStudentPortfolio(records, meta = {}) {
   const aiFeedbacks = sorted.filter((r) => r.kind === 'question' && r.question?.startsWith(AI_PREFIX) && r.answer)
   const discussions = sorted.filter((r) => r.kind === 'discussion')
   const submissions = sorted.filter(isGroup)
+  const storybooks = sorted.filter((r) => r.kind === 'storybook')
+  const latestStorybook = storybooks.at(-1) || null
+  const storybookAttemptCount = latestStorybook ? Math.max(storybooks.length, Number(latestStorybook.attemptNumber || 1)) : 0
+  const quizRecords = sorted.filter((r) => r.kind === 'quiz')
+  const latestQuiz = quizRecords.at(-1) || null
   const growthRecords = sorted.filter(isPersonal)
 
   const teacherEvaluations = sorted
@@ -150,6 +155,9 @@ export function buildStudentPortfolio(records, meta = {}) {
     aiFeedbacks,
     discussions,
     submissions,
+    latestStorybook,
+    storybookAttemptCount,
+    latestQuiz,
     growthRecords,
     teacherEvaluations,
     teacherReplies,
@@ -194,13 +202,21 @@ export function portfolioToPdfDocument(portfolio) {
       : []
 
   sections.push({
-    title: '3. 모의실습과 모둠 활동',
-    entries: practiceRows.length
+    title: '3. 모의실습 · 전자책 모둠 활동',
+    entries: (practiceRows.length || portfolio.latestStorybook)
       ? [{
         label: `${latestSubmission?.disease || portfolio.disease}${portfolio.group ? ` · ${portfolio.group}` : ''}`,
         rows: [
           ...practiceRows,
-          { label: '모의실습 AI 피드백', value: portfolio.practiceAiFeedback || '보건 튜터 피드백 대기' },
+          ...(practiceRows.length ? [{ label: '모의실습 AI 피드백', value: portfolio.practiceAiFeedback || '보건 튜터 피드백 대기' }] : []),
+          ...(portfolio.latestStorybook ? [{
+            label: `전자책 (총 ${portfolio.storybookAttemptCount}/3회 · 최종본)`,
+            value: cleanText(portfolio.latestStorybook.content),
+          }] : []),
+          ...(portfolio.latestQuiz ? [{
+            label: '퀴즈 퀘스트 성취',
+            value: cleanText(portfolio.latestQuiz.content),
+          }] : []),
         ],
       }]
       : [],
@@ -248,7 +264,25 @@ export function portfolioToPdfDocument(portfolio) {
 
 export function renderDigitalReportPaper(portfolio) {
   const paper = el('article', undefined, 'digital-report-paper')
-  paper.append(el('h3', 'HEALTH QUEST — 디지털 학습 결과지', 'report-title'))
+  // Inline color SVG header banner (browsers preserve SVG vector fills in both screen & print!)
+  const colorBanner = document.createElement('div')
+  colorBanner.className = 'report-color-svg-banner'
+  colorBanner.innerHTML = `
+    <svg viewBox="0 0 760 54" width="100%" height="54" preserveAspectRatio="none" aria-hidden="true" style="display:block;border-radius:10px;margin-bottom:14px">
+      <defs>
+        <linearGradient id="hqReportGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#dbeafe"/>
+          <stop offset="52%" stop-color="#ede9fe"/>
+          <stop offset="100%" stop-color="#fce8e1"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="760" height="54" rx="10" fill="url(#hqReportGrad)"/>
+      <rect x="0" y="0" width="8" height="54" rx="4" fill="#1a5ec4"/>
+      <text x="24" y="34" font-size="20" font-weight="800" fill="#1c314e">HEALTH QUEST — 디지털 학습 결과지</text>
+      <rect x="612" y="13" width="132" height="28" rx="14" fill="#ffffff" stroke="#8eb1d9" stroke-width="1.5"/>
+      <text x="678" y="31" text-anchor="middle" font-size="12" font-weight="800" fill="#1a5ec4">컬러 포트폴리오</text>
+    </svg>`
+  paper.append(colorBanner)
 
   const idGrid = el('div', undefined, 'report-id-grid')
   const aliasCol = el('div')
@@ -317,7 +351,7 @@ export function renderDigitalReportPaper(portfolio) {
       ? portfolio.draftPractice.sections.map(({ label, value }) => ({ label, value: value.trim() || '미작성' }))
       : []
 
-  if (!practiceFields.length) {
+  if (!practiceFields.length && !portfolio.latestStorybook) {
     pBlock.append(el('p', '제출된 모의실습 활동지가 없습니다.', 'muted'))
   } else {
     for (const { label, value } of practiceFields) {
@@ -325,9 +359,19 @@ export function renderDigitalReportPaper(portfolio) {
       f.append(el('h4', label), el('p', value))
       pBlock.append(f)
     }
-    const aiF = el('div', undefined, 'report-field-item')
-    aiF.append(el('h4', '모의실습 AI 피드백'), el('p', portfolio.practiceAiFeedback || '보건 튜터 피드백 대기'))
-    pBlock.append(aiF)
+    if (practiceFields.length) {
+      const aiF = el('div', undefined, 'report-field-item')
+      aiF.append(el('h4', '모의실습 AI 피드백'), el('p', portfolio.practiceAiFeedback || '보건 튜터 피드백 대기'))
+      pBlock.append(aiF)
+    }
+    if (portfolio.latestStorybook) {
+      const sbF = el('div', undefined, 'report-field-item')
+      sbF.append(
+        el('h4', `전자책 시나리오 (총 ${portfolio.storybookAttemptCount}/3회 제출 · 최종본)`),
+        el('p', cleanText(portfolio.latestStorybook.content)),
+      )
+      pBlock.append(sbF)
+    }
   }
   sec3.append(pBlock)
   paper.append(sec3)
@@ -494,8 +538,13 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
   const barRight = el('div', undefined, 'digital-report-bar-controls')
 
   const syncStatus = typeof refreshPortfolio === 'function'
-    ? el('span', '실시간 자동 반영', 'report-sync-pill')
+    ? el('button', '실시간 자동 반영 ↻', 'report-sync-pill report-sync-btn')
     : null
+  if (syncStatus) {
+    syncStatus.type = 'button'
+    syncStatus.title = '클릭하면 최신 서버 활동 기록과 피드백을 즉시 다시 불러옵니다.'
+    syncStatus.addEventListener('click', () => void syncNow(true))
+  }
 
   const paperTab = el('button', '결과지 보기', 'report-mode-btn')
   paperTab.type = 'button'
@@ -585,7 +634,7 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
   pdfTab.addEventListener('click', () => setMode('pdf'))
 
   const footer = el('div', undefined, 'digital-report-footer')
-  const colorHint = el('span', '컬러 PDF 저장·출력을 지원합니다. (인쇄 창에서는 컬러 프린터 또는 PDF로 저장을 선택하세요)', 'report-color-hint')
+  const colorHint = el('span', '💡 흑백 전용 프린터(Samsung M262x 등)가 선택되어 있으면 인쇄 미리보기가 흑백으로 보입니다. 프린터를 "PDF로 저장" 또는 컬러 프린터로 바꾸거나 "컬러 PDF 바로 저장/열기"를 눌러 주세요!', 'report-color-hint')
   footer.append(colorHint)
   if (typeof refreshPortfolio === 'function') {
     const syncBtn = el('button', '최신 피드백 불러오기 ↻', 'button secondary small')
@@ -598,7 +647,23 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
     footer.append(syncBtn)
   }
 
-  const pdfBtn = el('button', 'PDF 파일 저장', 'button secondary')
+  const openColorPdfTabBtn = el('button', '🎨 새 탭 컬러 PDF 열기·인쇄', 'button btn-coral-action')
+  openColorPdfTabBtn.type = 'button'
+  openColorPdfTabBtn.addEventListener('click', async () => {
+    openColorPdfTabBtn.disabled = true
+    try {
+      const { createLearningPdf } = await import('./practice-pdf.js')
+      const pdf = await createLearningPdf(portfolioToPdfDocument(currentPortfolio))
+      const url = URL.createObjectURL(pdf.output('blob'))
+      window.open(url, '_blank', 'noopener')
+    } catch {
+      notify?.('컬러 PDF 탭을 열지 못했습니다. 옆의 PDF 파일 저장 버튼을 눌러 주세요.')
+    } finally {
+      openColorPdfTabBtn.disabled = false
+    }
+  })
+
+  const pdfBtn = el('button', '💾 컬러 PDF 파일 저장', 'button secondary')
   pdfBtn.type = 'button'
   pdfBtn.addEventListener('click', async () => {
     pdfBtn.disabled = true
@@ -606,14 +671,14 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
     finally { pdfBtn.disabled = false }
   })
 
-  const printBtn = el('button', '인쇄 / PDF 저장', 'btn-primary-navy')
+  const printBtn = el('button', '🖨️ 바로 인쇄', 'btn-primary-navy')
   printBtn.type = 'button'
   printBtn.addEventListener('click', () => {
     dialog.close()
     setTimeout(() => printDigitalPortfolio(currentPortfolio, notify), 80)
   })
 
-  footer.append(pdfBtn, printBtn)
+  footer.append(openColorPdfTabBtn, pdfBtn, printBtn)
   dialog.append(bar, scroll, footer)
   dialog.addEventListener('close', () => {
     if (syncTimer) clearInterval(syncTimer)

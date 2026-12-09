@@ -13,6 +13,7 @@ import {
   downloadPortfolioPdf,
   openDigitalReportModal,
 } from './digital-report.js'
+import { openEbookFlipModal, parseScenesFromRecord } from './ebook-modal.js'
 import { formatEvaluationSummary, gradeLevelFromScore, RUBRIC_CRITERIA } from './rubric.js'
 import { apiRequest, logout, session, watchSession } from './session.js'
 import { renderDonutChart, renderHorizontalCompareBar, renderStageCompletionChart } from './teacher-charts.js'
@@ -75,7 +76,7 @@ function formatDateTime(iso) {
 
 // Populate disease filter dropdowns
 for (const d of diseases) {
-  for (const selId of ['#eval-disease', '#rubric-disease']) {
+  for (const selId of ['#eval-disease', '#rubric-disease', '#handoff-disease']) {
     const opt = el('option', d.name)
     opt.value = d.name
     $(selId)?.append(opt)
@@ -103,9 +104,11 @@ function switchTab(next) {
   }
   $('#panel-overview').hidden = next !== 'overview'
   $('#panel-evaluation').hidden = next !== 'evaluation'
+  if ($('#panel-handoffs')) $('#panel-handoffs').hidden = next !== 'handoffs'
   $('#panel-rubric').hidden = next !== 'rubric'
   $('#panel-manage').hidden = next !== 'manage'
   if (next === 'manage' && !currentRoster) loadRoster()
+  if (next === 'handoffs') renderHandoffQuestions()
   if (next === 'rubric') renderRubricList()
 }
 
@@ -141,6 +144,7 @@ async function loadAllRecords() {
     populateOverviewDates()
     renderOverview()
     renderEvaluationList()
+    renderHandoffQuestions()
     renderRubricList()
   } catch (error) {
     notify(error.message)
@@ -294,7 +298,7 @@ function recordsForStudentUnit(recordsList, sample) {
   const merged = [...own]
   for (const r of teamDocs) {
     if (seen.has(r.id)) continue
-    const isSharedSub = r.kind === 'submission'
+    const isSharedSub = r.kind === 'submission' || r.kind === 'storybook'
     const isLinkedAi = r.kind === 'question'
       && typeof r.question === 'string'
       && [...teamSubIds].some((sid) => r.question.startsWith(`[보건튜터 활동 피드백:v1:${sid}]`))
@@ -335,6 +339,7 @@ function buildStudentUnits() {
       if (!hay.includes(search)) continue
     }
     if (evalType === 'submission' && !portfolio.submissions.length) continue
+    if (evalType === 'storybook' && !portfolio.latestStorybook) continue
     if (evalType === 'discussion' && !portfolio.discussions.length) continue
     if (evalType === 'personal' && !portfolio.growthRecords.length) continue
     if (evalType === 'question' && !portfolio.chatQuestions.length) continue
@@ -373,10 +378,35 @@ function renderEvaluationList() {
 
     const body = el('div', undefined, 'student-unit-body')
 
-    // Sub-accordion 1: 최신 학습 기록
+    // Sub-accordion 1: 최신 학습 기록 (실습 동화는 제출 횟수와 맨 마지막 제출본만 표시!)
+    const latestStorybook = portfolio.latestStorybook || null
+    const storyAttemptCount = portfolio.storybookAttemptCount || (latestStorybook ? Number(latestStorybook.attemptNumber || 1) : 0)
+
     const accLatest = el('details', undefined, 'unit-sub-accordion')
-    accLatest.append(el('summary', `최신 학습 기록 (${portfolio.discussions.length + portfolio.submissions.length + portfolio.chatQuestions.length}건)`))
+    accLatest.append(el('summary', `최신 학습 기록 (${portfolio.discussions.length + portfolio.submissions.length + portfolio.chatQuestions.length + (latestStorybook ? 1 : 0)}건)`))
     const latestBody = el('div', undefined, 'unit-sub-body')
+    if (latestStorybook) {
+      const box = el('div', undefined, 'unit-entry')
+      box.append(
+        el('h4', `전자책 (총 ${storyAttemptCount}/3회 제출 · 최종 제출본) · ${formatDateTime(latestStorybook.createdAt)}`),
+        el('p', visibleContent(latestStorybook)),
+      )
+      const previewEbookBtn = el('button', '📖 전자책 미리보기 (3D 책넘김)', 'button btn-coral-action small')
+      previewEbookBtn.type = 'button'
+      previewEbookBtn.style.marginTop = '8px'
+      previewEbookBtn.addEventListener('click', () => {
+        openEbookFlipModal({
+          title: `${latestStorybook.group || portfolio.group || '우리 모둠'}의 ${latestStorybook.disease || portfolio.disease} 예방 전자책`,
+          team: latestStorybook.group || portfolio.group || '우리 모둠',
+          disease: latestStorybook.disease || portfolio.disease,
+          scenes: parseScenesFromRecord(latestStorybook),
+          externalUrl: latestStorybook.externalUrl || '',
+          notify,
+        })
+      })
+      box.append(previewEbookBtn)
+      latestBody.append(box)
+    }
     for (const s of portfolio.submissions) {
       const box = el('div', undefined, 'unit-entry')
       box.append(el('h4', `모의실습 제출 · ${formatDateTime(s.createdAt)}`), el('p', visibleContent(s)))
@@ -439,7 +469,7 @@ function renderEvaluationList() {
     // Find a reviewable record (linked submission review, personal growth, submission, or handoff question)
     const latestSub = portfolio.submissions.at(-1)
     const linkedHandoff = latestSub ? feedbackRecords(latestSub, recs).teacher : null
-    const reviewTarget = latestSub || linkedHandoff || portfolio.growthRecords.at(-1) || recs.find((r) => r.kind === 'handoff')
+    const reviewTarget = latestSub || portfolio.latestStorybook || linkedHandoff || portfolio.growthRecords.at(-1) || recs.find((r) => r.kind === 'handoff')
     if (reviewTarget) {
       const form = el('form', undefined, 'unit-feedback-form')
       const ta = el('textarea')
@@ -525,6 +555,131 @@ function renderEvaluationList() {
 }
 
 // =========================================================
+// TAB 2.5: 선생님 찬스 · 교사 질문 모아보기 (학급별 · 모둠별 · 개인별)
+// =========================================================
+let handoffGroupMode = 'class'
+
+function isDirectTeacherQuestion(r) {
+  if (!r || r.kind !== 'handoff') return false
+  if (isAttachment(r)) return false
+  const text = String(r.content || '')
+  if (text.startsWith('[개인 성장기록:') || text.startsWith('[모둠 제출 검토:')) return false
+  return true
+}
+
+function renderHandoffQuestions() {
+  const host = $('#teacher-handoff-list')
+  if (!host) return
+  host.replaceChildren()
+
+  const clsFilter = $('#handoff-class')?.value || ''
+  const disFilter = $('#handoff-disease')?.value || ''
+  const qSearch = ($('#handoff-search')?.value || '').trim().toLowerCase()
+
+  const questions = allRecords
+    .filter(isDirectTeacherQuestion)
+    .filter((r) => !clsFilter || String(r.classNumber || '') === clsFilter)
+    .filter((r) => !disFilter || (r.disease || '') === disFilter)
+    .filter((r) => {
+      if (!qSearch) return true
+      const hay = `${r.studentAlias || r.userName || ''} ${r.group || ''} ${r.disease || ''} ${r.content || ''}`.toLowerCase()
+      return hay.includes(qSearch)
+    })
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+
+  const modeLabel = handoffGroupMode === 'class' ? '학급별' : handoffGroupMode === 'team' ? '모둠별' : '개인별(꽃별명)'
+  if ($('#handoff-summary-count')) {
+    $('#handoff-summary-count').textContent = `${modeLabel} 교사 질문 총 ${questions.length}건 (미답변 ${questions.filter((q) => !q.teacherFeedback).length}건)`
+  }
+
+  if (!questions.length) {
+    host.append(el('p', '조건에 맞는 교사 질문(선생님 찬스) 기록이 아직 없습니다.', 'empty-state card'))
+    return
+  }
+
+  const buckets = new Map()
+  for (const q of questions) {
+    const clsTag = q.classNumber ? `${q.grade ?? 2}학년 ${q.classNumber}반` : '학급 미지정'
+    const teamTag = q.group || '모둠 미입력'
+    const aliasTag = q.studentAlias || q.userName || '학생'
+    const key = handoffGroupMode === 'class'
+      ? `🏫 ${clsTag}`
+      : handoffGroupMode === 'team'
+        ? `👥 ${teamTag} (${clsTag})`
+        : `🌸 ${aliasTag} (${teamTag} · ${clsTag})`
+    if (!buckets.has(key)) buckets.set(key, [])
+    buckets.get(key).push(q)
+  }
+
+  let idx = 0
+  for (const [groupTitle, items] of buckets.entries()) {
+    const card = el('details', undefined, 'student-unit-card')
+    if (idx++ < 3) card.open = true
+    const pendingCnt = items.filter((it) => !it.teacherFeedback).length
+    const summary = el('summary')
+    summary.append(
+      el('span', `${groupTitle} · 질문 ${items.length}건`),
+      el('span', pendingCnt ? `답변 대기 ${pendingCnt}건` : '답변 완료', `rubric-status-badge ${pendingCnt ? 'pending' : 'done'}`),
+    )
+    card.append(summary)
+
+    const body = el('div', undefined, 'student-unit-body')
+    for (const q of items) {
+      const box = el('div', undefined, 'unit-entry')
+      const who = `${q.studentAlias || q.userName || '학생'}${q.group ? ` · ${q.group}` : ''}${q.classNumber ? ` · ${q.grade ?? 2}학년 ${q.classNumber}반` : ''}`
+      box.append(
+        el('h4', `🙋 ${q.disease || '감염병'} · ${who} · ${formatDateTime(q.createdAt)}`),
+        el('p', visibleContent(q)),
+      )
+      const form = el('form', undefined, 'unit-feedback-form')
+      const ta = el('textarea')
+      ta.placeholder = '학생에게 전달할 교사 답변을 입력하세요.'
+      ta.maxLength = 4000
+      ta.required = true
+      ta.value = q.teacherFeedback || ''
+      const saveBtn = el('button', q.teacherFeedback ? '교사 답변 수정 저장' : '교사 답변 보내기', 'button small')
+      saveBtn.type = 'submit'
+      form.append(ta, saveBtn)
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault()
+        const text = ta.value.trim()
+        if (!text || saveBtn.disabled) return
+        saveBtn.disabled = true
+        try {
+          const res = await apiRequest('records', { method: 'PATCH', body: { id: q.id, feedback: text } })
+          if (!res.saved) throw new Error('답변 저장을 확인할 수 없습니다.')
+          q.teacherFeedback = text
+          notify('교사 답변을 학생에게 전달했습니다.')
+          renderHandoffQuestions()
+          renderEvaluationList()
+        } catch (error) {
+          notify(error.message)
+        } finally {
+          saveBtn.disabled = false
+        }
+      })
+      box.append(form)
+      body.append(box)
+    }
+    card.append(body)
+    host.append(card)
+  }
+}
+
+for (const btn of document.querySelectorAll('[data-handoff-group]')) {
+  btn.addEventListener('click', () => {
+    handoffGroupMode = btn.dataset.handoffGroup
+    for (const b of document.querySelectorAll('[data-handoff-group]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.handoffGroup === handoffGroupMode))
+    }
+    renderHandoffQuestions()
+  })
+}
+$('#handoff-class')?.addEventListener('change', renderHandoffQuestions)
+$('#handoff-disease')?.addEventListener('change', renderHandoffQuestions)
+$('#handoff-search')?.addEventListener('input', renderHandoffQuestions)
+
+// =========================================================
 // TAB 3: 루브릭 평가 (모둠제출 성취기준 채점 → 학생 전달)
 // =========================================================
 function renderRubricList() {
@@ -536,8 +691,21 @@ function renderRubricList() {
   const diseaseFilter = $('#rubric-disease')?.value || ''
   const statusFilter = $('#rubric-status')?.value || 'all'
 
+  // Deduplicate storybook submissions per team+disease so teacher sees ONLY total submission count + LAST submitted version!
+  const storyGroups = new Map()
+  for (const r of allRecords) {
+    if (r.kind !== 'storybook') continue
+    const key = `${r.grade ?? 2}::${r.classNumber || 0}::${r.group || r.ownerUid || ''}::${r.disease || ''}`
+    const cur = storyGroups.get(key) || { count: 0, latest: null }
+    cur.count += 1
+    if (!cur.latest || String(r.createdAt || '') >= String(cur.latest.createdAt || '')) cur.latest = r
+    storyGroups.set(key, cur)
+  }
+  const latestStoryIds = new Set([...storyGroups.values()].map((g) => g.latest?.id).filter(Boolean))
+  const storyCountById = new Map([...storyGroups.values()].filter((g) => g.latest).map((g) => [g.latest.id, Math.max(g.count, Number(g.latest.attemptNumber || 1))]))
+
   const submissions = allRecords
-    .filter((r) => isGroup(r))
+    .filter((r) => isGroup(r) || (r.kind === 'storybook' && latestStoryIds.has(r.id)))
     .filter((r) => !clsFilter || String(r.classNumber || '') === clsFilter)
     .filter((r) => !diseaseFilter || r.disease === diseaseFilter)
     .filter((r) => {
@@ -546,6 +714,7 @@ function renderRubricList() {
       if (statusFilter === 'pending') return !done
       return true
     })
+    .map((r) => (r.kind === 'storybook' ? { ...r, _storyCount: storyCountById.get(r.id) || 1 } : r))
     .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
 
   $('#rubric-count').textContent = `평가 대상 모둠제출 ${submissions.length}건`

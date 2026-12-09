@@ -8,16 +8,24 @@ import './assessment-review.css'
 import './theme-2026.css'
 
 import { assessmentLabel, completeAssessment, feedbackRecords, growthContent, isAttachment, visibleContent } from './assessment-review.js'
+import { REALISTIC_BODY_SVG, renderAnimatedSymptomDots } from './body-map.js'
 import { initChat } from './chat.js'
 import { cases, diseases, resources, SAMPLE_REPLY } from './data.js'
 import { buildStudentPortfolio, downloadPortfolioPdf, openDigitalReportModal, printDigitalPortfolio } from './digital-report.js'
+import { getDiscussionExample } from './discussion-examples.js'
+import { openEbookFlipModal, parseScenesFromRecord } from './ebook-modal.js'
+import { getFlowerSvg } from './flower-icons.js'
+import { decorateActivityButtons } from './home-icons.js'
 import { initInteractions } from './interactions.js'
 import { initLearningMedia } from './learning-media.js'
 import { setupPracticeReport } from './practice-report.js'
+import { initQuizQuest } from './quiz-quest.js'
 import { formatEvaluationSummary } from './rubric.js'
 import { apiRequest, firebaseConfigured, login, loginWithClassCode, logout, session, watchSession } from './session.js'
+import { initStorybook } from './storybook.js'
 import { createStudentNavigation, setupPracticeSteps } from './student-navigation.js'
 import { setupTutorSetupLock } from './tutor-setup-lock.js'
+import { createRecordsXlsxBlob } from './xlsx-export.js'
 
 const $ = (selector) => document.querySelector(selector)
 
@@ -31,6 +39,10 @@ const practiceSections = [
 
 initInteractions()
 setupTutorSetupLock()
+decorateActivityButtons()
+
+const bodyMapHost = $('#body-map-host')
+if (bodyMapHost) bodyMapHost.innerHTML = REALISTIC_BODY_SVG
 
 let storageKey
 let serverRecords = []
@@ -128,15 +140,23 @@ const viewTitles = {
   diseases: ['감염병', ''],
   compare: ['증상 비교', ''],
   discuss: ['모둠 토의', ''],
+  storybook: ['전자책 시나리오', ''],
+  quiz: ['감염병 12단계 퀴즈 퀘스트', ''],
   tutor: ['보건 튜터', ''],
   practice: ['모의실습', ''],
   records: ['활동기록', ''],
 }
 
+let storybookCtrl = null
+let quizCtrl = null
+let recordScope = 'all'
+
 const studentNavigation = createStudentNavigation(activateView)
 
 function activateView(view) {
   if (view !== 'videos') media.stopVideo()
+  if (view !== 'storybook') storybookCtrl?.stopSpeech?.()
+  if (view !== 'quiz') quizCtrl?.stopPolling?.()
   if (view === 'tutor') void refreshTutorConnection()
   for (const section of document.querySelectorAll('.view')) {
     section.hidden = section.id !== `view-${view}`
@@ -145,11 +165,19 @@ function activateView(view) {
     if (button.dataset.view === view) button.setAttribute('aria-current', 'page')
     else button.removeAttribute('aria-current')
   }
-  $('#page-title').textContent = viewTitles[view][0]
-  if ($('#page-description')) $('#page-description').textContent = viewTitles[view][1]
+  $('#page-title').textContent = (viewTitles[view] || viewTitles.learn)[0]
+  if ($('#page-description')) $('#page-description').textContent = (viewTitles[view] || viewTitles.learn)[1]
   if ($('#page-source-badge')) $('#page-source-badge').hidden = view !== 'videos'
+  if ($('#tutor-chance-btn')) $('#tutor-chance-btn').hidden = view !== 'tutor'
+  if ($('#teacher-chance-btn')) $('#teacher-chance-btn').hidden = view !== 'tutor'
+  if (view === 'compare') renderComparison()
   if (view === 'records') loadServerRecords()
-  if (view === 'practice' || view === 'discuss') refreshClassProfile()
+  if (view === 'practice' || view === 'discuss' || view === 'storybook') refreshClassProfile()
+  if (view === 'storybook') {
+    if (serverConnected()) void loadServerRecords().then(() => storybookCtrl?.refresh())
+    else storybookCtrl?.refresh()
+  }
+  if (view === 'quiz') quizCtrl?.refresh()
   $('#workspace').focus({ preventScroll: true })
   window.scrollTo({ top: 0 })
   studentNavigation.visit(view)
@@ -209,28 +237,11 @@ function renderComparison() {
   const common = primary.symptoms.filter((symptom) => secondary.symptoms.includes(symptom))
   $('#common-symptoms').textContent = `${primary.name} · ${secondary.name} 공통 증상 — ${common.join(' · ') || '비교표에 겹치는 항목 없음'}`
   $('#map-title').textContent = `${primary.name} · 관찰할 증상`
-  $('#symptom-tags').replaceChildren(...primary.symptoms.map((symptom) => el('span', symptom, 'pill')))
-  $('#symptom-points').replaceChildren()
-
-  const points = []
-  if (primary.symptoms.some((s) => ['발열', '결막염', '콧물'].includes(s))) points.push([120, 40])
-  if (primary.symptoms.includes('기침')) points.push([120, 117])
-  if (primary.symptoms.some((s) => ['발진', '물집', '가려움'].includes(s))) points.push([106, 155], [137, 177], [99, 207])
-  if (primary.symptoms.includes('근육통')) points.push([91, 275], [150, 199])
-  if (primary.symptoms.includes('기침 후 구토')) points.push([120, 182])
-  if (primary.symptoms.some((s) => ['복통', '구토', '설사'].includes(s))) points.push([120, 185])
-  if (primary.symptoms.some((s) => ['귀밑샘 부종', '씹을 때 통증'].includes(s))) points.push([98, 64], [142, 64])
-  if (primary.symptoms.some((s) => ['입안 통증', '딸기혀', '인후통'].includes(s))) points.push([120, 67])
-  if (primary.symptoms.includes('손발 발진')) points.push([58, 209], [182, 209], [101, 328], [139, 328])
-  if (primary.symptoms.includes('황달')) points.push([110, 43], [130, 43])
-
-  for (const [cx, cy] of points) {
-    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
-    circle.setAttribute('cx', cx)
-    circle.setAttribute('cy', cy)
-    circle.setAttribute('r', 7)
-    $('#symptom-points').append(circle)
-  }
+  $('#symptom-tags').replaceChildren(...primary.symptoms.map((symptom) => {
+    const tag = el('span', symptom, common.includes(symptom) ? 'pill shared-symptom-pill' : 'pill')
+    return tag
+  }))
+  renderAnimatedSymptomDots($('#symptom-points'), primary)
 
   $('#compare-first').textContent = primary.name
   $('#compare-second').textContent = secondary.name
@@ -286,6 +297,7 @@ function updateDisease() {
     option.disabled = option.value === disease.id
   }
   renderComparison()
+  storybookCtrl?.refresh?.()
 }
 
 $('#disease').addEventListener('change', updateDisease)
@@ -293,6 +305,7 @@ $('#compare-disease').addEventListener('change', renderComparison)
 $('#group').addEventListener('input', () => {
   localState.group = $('#group').value
   saveLocal()
+  storybookCtrl?.refresh?.()
 })
 updateDisease()
 
@@ -509,7 +522,75 @@ const kindLabels = {
   discussion: '모둠 토의',
   handoff: '교사 질문',
   submission: '모의실습 제출',
+  storybook: '전자책 제출',
+  quiz: '퀴즈 성취',
 }
+
+storybookCtrl = initStorybook({
+  getDisease: currentDisease,
+  getCaseInfo: () => cases[currentCase],
+  getCaseId: () => currentCase,
+  getGroup: currentGroup,
+  getClassProfile: () => classProfile,
+  getDraftInputs: () => ({
+    discussion: {
+      observation: $('#discussion-observation')?.value || '',
+      plan: $('#discussion-plan')?.value || '',
+      question: $('#discussion-question')?.value || '',
+    },
+    practice: {
+      situation: $('#practice-situation')?.value || '',
+      cause: $('#practice-cause')?.value || '',
+      symptoms: $('#practice-symptoms')?.value || '',
+      care: $('#practice-care')?.value || '',
+      evidence: $('#practice-evidence')?.value || '',
+    },
+  }),
+  getRecords: () => (serverConnected() ? serverRecords : localState.records),
+  isServerConnected: serverConnected,
+  getSession: session,
+  apiRequest,
+  async onSubmitted(payload) {
+    if (payload?.reloadProfileOnly) {
+      await refreshClassProfile()
+      return
+    }
+    if (serverConnected()) {
+      const uid = session().user.uid
+      const res = await apiRequest('records', { method: 'POST', body: payload })
+      if (session().user?.uid !== uid) return
+      if (!res.saved) throw new Error('서버 저장을 확인할 수 없습니다.')
+      await loadServerRecords()
+    } else {
+      const prevSame = localState.records.filter((r) => r.kind === 'storybook' && r.disease === payload.disease && r.group === payload.group)
+      if (prevSame.length >= 3) throw new Error('전자책은 모둠당 최대 3회까지만 제출할 수 있습니다.')
+      localState.records.push({
+        id: crypto.randomUUID(),
+        kind: 'storybook',
+        content: payload.content,
+        disease: payload.disease,
+        group: payload.group,
+        leaderAlias: payload.meta?.leaderAlias || '',
+        attemptNumber: prevSame.length + 1,
+        maxAttempts: 3,
+        createdAt: new Date().toISOString(),
+        status: `이 기기 저장 (${prevSame.length + 1}/3회)`,
+      })
+      saveLocal()
+      renderRecords()
+    }
+  },
+  notify,
+})
+
+quizCtrl = initQuizQuest({
+  getClassProfile: () => classProfile,
+  getGroup: currentGroup,
+  getSession: session,
+  isServerConnected: serverConnected,
+  apiRequest,
+  notify,
+})
 
 async function syncAssessment(id, uid) {
   try {
@@ -533,26 +614,138 @@ $('#growth-form').addEventListener('submit', (event) => {
   submitRecord(event, 'handoff', growthContent($('#growth-learned').value, $('#growth-next').value))
 })
 
+function extractRecordAlias(r) {
+  if (r.studentAlias) return r.studentAlias
+  if (r.leaderAlias) return r.leaderAlias
+  if (r.userName && !r.userName.includes('@') && !/\d{4,}/.test(r.userName)) return r.userName
+  if (session().classCode && classProfile?.alias && r.ownerUid === session().user?.uid) return classProfile.alias
+  return ''
+}
+
+function updateRecordScopeOptions(all) {
+  const teamSel = $('#record-team-filter')
+  const aliasSel = $('#record-alias-filter')
+  const teamWrap = $('#record-team-wrap')
+  const aliasWrap = $('#record-alias-wrap')
+  if (!teamSel || !aliasSel) return
+
+  const myTeam = currentGroup()
+  const myAlias = classProfile?.alias || ''
+
+  const teams = [...new Set([
+    ...(myTeam ? [myTeam] : []),
+    ...all.filter((r) => !isAttachment(r) && r.group).map((r) => r.group),
+  ])]
+  const prevTeam = teamSel.value
+  teamSel.replaceChildren()
+  if (!teams.length) {
+    const opt = el('option', '등록된 모둠 없음')
+    opt.value = ''
+    teamSel.append(opt)
+  } else {
+    for (const t of teams) {
+      const opt = el('option', t)
+      opt.value = t
+      teamSel.append(opt)
+    }
+    teamSel.value = teams.includes(prevTeam) ? prevTeam : (myTeam && teams.includes(myTeam) ? myTeam : teams[0])
+  }
+
+  const aliases = [...new Set([
+    ...(myAlias ? [myAlias] : []),
+    ...(classProfile?.teammates || []).map((t) => t.alias),
+    ...all.filter((r) => !isAttachment(r)).map(extractRecordAlias).filter(Boolean),
+  ])]
+  const prevAlias = aliasSel.value
+  aliasSel.replaceChildren()
+  if (!aliases.length) {
+    const opt = el('option', '등록된 별명 없음')
+    opt.value = ''
+    aliasSel.append(opt)
+  } else {
+    for (const a of aliases) {
+      const opt = el('option', `🌸 ${a}`)
+      opt.value = a
+      aliasSel.append(opt)
+    }
+    aliasSel.value = aliases.includes(prevAlias) ? prevAlias : (myAlias && aliases.includes(myAlias) ? myAlias : aliases[0])
+  }
+
+  if (teamWrap) teamWrap.hidden = recordScope !== 'team'
+  if (aliasWrap) aliasWrap.hidden = recordScope !== 'alias'
+}
+
+function deduplicateLatestStorybooks(list) {
+  const latestStoryByKey = new Map()
+  const countByKey = new Map()
+  for (const r of list) {
+    if (r.kind !== 'storybook') continue
+    const key = `${r.grade ?? 2}::${r.classNumber || 0}::${r.group || r.ownerUid || ''}::${r.disease || ''}`
+    countByKey.set(key, (countByKey.get(key) || 0) + 1)
+    const prev = latestStoryByKey.get(key)
+    if (!prev || String(r.createdAt || '') >= String(prev.createdAt || '')) {
+      latestStoryByKey.set(key, r)
+    }
+  }
+  return list
+    .filter((r) => {
+      if (r.kind !== 'storybook') return true
+      const key = `${r.grade ?? 2}::${r.classNumber || 0}::${r.group || r.ownerUid || ''}::${r.disease || ''}`
+      return latestStoryByKey.get(key)?.id === r.id
+    })
+    .map((r) => {
+      if (r.kind !== 'storybook') return r
+      const key = `${r.grade ?? 2}::${r.classNumber || 0}::${r.group || r.ownerUid || ''}::${r.disease || ''}`
+      return { ...r, _storyTotalAttempts: Math.max(countByKey.get(key) || 1, Number(r.attemptNumber || 1)) }
+    })
+}
+
+function studentVisibleRecords(connected) {
+  const raw = connected ? serverRecords : localState.records
+  const uid = session().user?.uid
+  // On the student screen, never mix in other students' teacher-review records even in teacher preview mode
+  if (connected && session().role === 'teacher' && uid) {
+    return raw.filter((item) => item.ownerUid === uid)
+  }
+  return raw
+}
+
 function renderRecords() {
   const connected = serverConnected()
-  const isTeacher = connected && session().role === 'teacher'
-  $('#records-title').textContent = isTeacher ? '교사 검토 · 활동기록' : '활동기록'
-  $('#records-description').textContent = connected ? '' : '이 기기에 임시 저장된 기록입니다.'
-  const all = connected ? serverRecords : localState.records
+  $('#records-title').textContent = '나의 활동기록'
+  $('#records-description').textContent = connected
+    ? '내가 작성한 활동과 성장기록을 전체 · 모둠별 · 개인별(꽃별명)로 확인할 수 있습니다.'
+    : '이 기기에 임시 저장된 나의 활동기록입니다.'
+  const all = studentVisibleRecords(connected)
+  updateRecordScopeOptions(all)
+
   const filter = $('#record-filter').value
+  const selectedTeam = $('#record-team-filter')?.value || ''
+  const selectedAlias = $('#record-alias-filter')?.value || ''
   $('#records-list').replaceChildren()
-  const visible = all
-    .filter((item) => !isAttachment(item) && (filter === 'all' || item.kind === filter))
+
+  const baseVisible = deduplicateLatestStorybooks(
+    all.filter((item) => !isAttachment(item) && (filter === 'all' || item.kind === filter)),
+  )
+
+  const visible = baseVisible
+    .filter((item) => {
+      if (recordScope === 'team' && selectedTeam) return (item.group || '') === selectedTeam
+      if (recordScope === 'alias' && selectedAlias) return extractRecordAlias(item) === selectedAlias
+      return true
+    })
     .slice()
     .sort((a, b) => (b.createdAt?.localeCompare ? b.createdAt.localeCompare(a.createdAt) : 0))
 
   if (!visible.length) {
-    $('#records-list').append(el('p', '아직 기록이 없어요. 토의나 모의실습 활동을 저장해 보세요.', 'empty-state card'))
+    $('#records-list').append(el('p', '선택한 조건에 해당하는 기록이 아직 없어요.', 'empty-state card'))
   }
   for (const record of visible) {
     const card = el('article', undefined, 'record-card card')
+    const aliasTag = extractRecordAlias(record)
+    const storyCountTag = record.kind === 'storybook' ? ` · 최종본 (총 ${record._storyTotalAttempts || record.attemptNumber || 1}/3회 제출)` : ''
     card.append(
-      el('p', `${assessmentLabel(record) || kindLabels[record.kind] || '학습 기록'} / ${record.disease} / ${record.group || '모둠 미입력'}`, 'eyebrow'),
+      el('p', `${assessmentLabel(record) || kindLabels[record.kind] || '학습 기록'}${storyCountTag} / ${record.disease} / ${record.group || '모둠 미입력'}${aliasTag ? ` / 🌸 ${aliasTag}` : ''}`, 'eyebrow'),
       el('p', new Date(record.createdAt).toLocaleString('ko-KR'), 'caption'),
       el('p', cleanDisplayText(visibleContent(record) || record.question || ''), 'record-content'),
     )
@@ -617,6 +810,21 @@ function renderRecords() {
       }
       card.append(previewBtn)
     }
+    if (record.kind === 'storybook') {
+      const ebookBtn = el('button', '📖 전자책 미리보기 (3D 책넘김)', 'button btn-coral-action small')
+      ebookBtn.type = 'button'
+      ebookBtn.addEventListener('click', () => {
+        openEbookFlipModal({
+          title: `${record.group || '우리 모둠'}의 ${record.disease || '감염병'} 예방 전자책`,
+          team: record.group || '우리 모둠',
+          disease: record.disease || '감염병',
+          scenes: parseScenesFromRecord(record),
+          externalUrl: record.externalUrl || '',
+          notify,
+        })
+      })
+      card.append(ebookBtn)
+    }
     $('#records-list').append(card)
   }
 }
@@ -642,6 +850,17 @@ async function loadServerRecords() {
 }
 
 $('#record-filter').addEventListener('change', renderRecords)
+$('#record-team-filter')?.addEventListener('change', renderRecords)
+$('#record-alias-filter')?.addEventListener('change', renderRecords)
+for (const scopeBtn of document.querySelectorAll('[data-record-scope]')) {
+  scopeBtn.addEventListener('click', () => {
+    recordScope = scopeBtn.dataset.recordScope
+    for (const b of document.querySelectorAll('[data-record-scope]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.recordScope === recordScope))
+    }
+    renderRecords()
+  })
+}
 $('#refresh-records').addEventListener('click', loadServerRecords)
 $('#open-full-portfolio')?.addEventListener('click', () => {
   const connected = serverConnected()
@@ -653,11 +872,76 @@ $('#open-full-portfolio')?.addEventListener('click', () => {
 })
 $('#download-records').addEventListener('click', () => {
   const connected = serverConnected()
-  downloadFile(
-    '감염병-학습기록.json',
-    JSON.stringify({ source: connected ? 'server' : 'this-device-only', records: connected ? serverRecords : localState.records, tutorTranscript: chat.getTranscript() }, null, 2),
-    'application/json',
-  )
+  const list = studentVisibleRecords(connected).filter((r) => !isAttachment(r))
+  const kindMap = {
+    question: '보건 튜터',
+    discussion: '모둠 토의',
+    submission: '모의실습',
+    storybook: '전자책',
+    quiz: '퀴즈 성취',
+    handoff: '교사 질문·성장기록',
+  }
+  const rows = [
+    ['번호', '작성일시', '구분', '감염병', '모둠', '꽃별명', '질문·활동 내용', 'AI 튜터 답변', '교사 피드백·평가'],
+    ...list.map((r, idx) => {
+      const dt = r.createdAt ? new Date(r.createdAt).toLocaleString('ko-KR') : ''
+      const content = r.kind === 'question' ? (r.question || '') : visibleContent(r)
+      const evalTxt = r.teacherEvaluation ? `${formatEvaluationSummary(r.teacherEvaluation)}\n` : ''
+      return [
+        String(idx + 1),
+        dt,
+        assessmentLabel(r) || kindMap[r.kind] || r.kind || '',
+        r.disease || '',
+        r.group || '',
+        r.studentAlias || r.userName || '',
+        cleanDisplayText(content),
+        cleanDisplayText(r.answer || ''),
+        `${evalTxt}${r.teacherFeedback || ''}`.trim(),
+      ]
+    }),
+  ]
+  const blob = createRecordsXlsxBlob(rows, '감염병_활동기록')
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `감염병-활동기록-${new Date().toISOString().slice(0, 10)}.xlsx`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  notify('활동기록을 엑셀(.xlsx) 파일로 저장했습니다.')
+})
+
+$('#discussion-example-btn')?.addEventListener('click', () => {
+  const d = currentDisease()
+  const ex = getDiscussionExample(d.id, d.name)
+  $('#discussion-observation').value = ex.observation
+  $('#discussion-plan').value = ex.plan
+  $('#discussion-question').value = ex.question
+  localState.drafts['discussion-observation'] = ex.observation
+  localState.drafts['discussion-plan'] = ex.plan
+  localState.drafts['discussion-question'] = ex.question
+  saveLocal()
+  notify(`${d.name} 모둠 예방 계획 예시를 입력했습니다. 우리 모둠 생각에 맞게 수정해 활용해 보세요!`)
+})
+
+$('#tutor-chance-btn')?.addEventListener('click', () => {
+  const msg = $('#message')
+  if (!msg) return
+  msg.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  msg.focus()
+  notify('보건 튜터 찬스! 아래 "나의 생각 · 질문" 입력칸에 궁금한 내용을 적어 전송하세요.')
+})
+
+$('#teacher-chance-btn')?.addEventListener('click', () => {
+  const q = $('#handoff-question')
+  const form = $('#handoff-form')
+  if (!q || !form) return
+  q.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  q.focus()
+  if (q.value.trim()) {
+    form.requestSubmit()
+  } else {
+    notify('선생님 찬스! "교사에게 질문하기" 칸에 질문을 적고 보내기를 누르면 교사 대시보드로 바로 전달됩니다.')
+  }
 })
 $('#clear-local').addEventListener('click', () => {
   if (!window.confirm('이 기기에 저장된 기록과 초안을 지울까요? 필요한 기록은 먼저 내려받아 주세요.')) return
@@ -686,8 +970,10 @@ const tutorDialog = $('#tutor-connection')
 const tutorForm = $('#tutor-connection-form')
 const accessButtons = accessScreen.querySelectorAll('#access-roles button, #access-methods button, #google-login, #code-login')
 let loginBusy = false
+let teacherAccessChosen = false
 
 function updateAccessMode(isTeacher = false, useGoogle = isTeacher) {
+  teacherAccessChosen = isTeacher
   $('#access-description').textContent = isTeacher
     ? '승인된 교사 Google 계정으로 로그인하세요.'
     : useGoogle
@@ -715,6 +1001,7 @@ $('#logout').addEventListener('click', async (event) => {
   const button = event.currentTarget
   button.disabled = true
   try {
+    if (window.location.search) window.history.replaceState({}, '', window.location.pathname)
     await logout()
   } catch {
     notify('로그아웃을 완료하지 못했습니다. 다시 시도해 주세요.')
@@ -805,7 +1092,7 @@ async function refreshTutorConnection(updateModal = false) {
   }
 }
 
-$('#open-tutor-connection').addEventListener('click', () => {
+$('#open-tutor-connection')?.addEventListener('click', () => {
   if (session().role !== 'teacher') return
   renderTutorConnectionStatus()
   tutorDialog.showModal()
@@ -851,11 +1138,28 @@ function updateUiForSession() {
   const { role, classCode } = session()
   const isTeacher = role === 'teacher'
   const connected = serverConnected()
-  $('#open-tutor-connection').hidden = !isTeacher
-  $('#teacher-monitor-link').hidden = !isTeacher
+  const openTutorBtn = $('#open-tutor-connection')
+  if (openTutorBtn) openTutorBtn.hidden = true
+  const teacherMonitorLink = $('#teacher-monitor-link')
+  if (teacherMonitorLink) teacherMonitorLink.hidden = !isTeacher
+  const topBadge = $('#student-top-badge')
+  if (topBadge) {
+    if (classProfile?.alias) {
+      topBadge.hidden = false
+      topBadge.innerHTML = `${getFlowerSvg(classProfile.alias, 16)} <span>${classProfile.alias}${classProfile.team ? ` · ${classProfile.team}` : ''}</span>`
+    } else {
+      topBadge.hidden = true
+      topBadge.textContent = ''
+    }
+  }
   $('#manual-group').hidden = classCode
   $('#assigned-group').hidden = !classCode
-  $('#student-alias').textContent = classProfile?.alias || ''
+  const aliasEl = $('#student-alias')
+  if (aliasEl) {
+    aliasEl.innerHTML = classProfile?.alias
+      ? `${getFlowerSvg(classProfile.alias, 16)} <span>${classProfile.alias}</span>`
+      : ''
+  }
   $('#my-team').textContent = classProfile?.team || '편성 대기'
 
   const offlineHint = '현재 이 기기에 저장됩니다. 교사 제출에는 수업 서버 연결이 필요합니다.'
@@ -882,6 +1186,7 @@ async function refreshClassProfile(showToast = false) {
     if (session().user?.uid !== user.uid) return
     classProfile = profile
     updateUiForSession()
+    storybookCtrl?.refresh?.()
     if (showToast) notify(profile.team || '아직 교사가 모둠을 편성하지 않았어요.')
   } catch (error) {
     if (session().user?.uid === user.uid && showToast) notify(error.message)
@@ -913,6 +1218,12 @@ watchSession((user, role) => {
     chat.clear()
   }
 
+  if (role === 'teacher' && teacherAccessChosen) {
+    teacherAccessChosen = false
+    window.location.assign('/teachermonitor')
+    return
+  }
+
   const wasOpen = !classroomShell.hidden
   classroomShell.hidden = !uid
   accessScreen.hidden = Boolean(uid)
@@ -925,7 +1236,20 @@ watchSession((user, role) => {
 
   if (uid && !wasOpen) {
     codeLoginForm.reset()
-    activateView('learn')
+    const params = new URLSearchParams(window.location.search)
+    const openEbookPreview = params.get('ebook') === 'preview'
+    const startView = params.get('view') === 'storybook' ? 'storybook' : 'learn'
+    if (params.has('view') || params.has('ebook')) {
+      window.history.replaceState({}, '', window.location.pathname)
+    }
+    activateView(startView)
+    void refreshClassProfile()
+    if (openEbookPreview) {
+      setTimeout(() => {
+        storybookCtrl?.switchStep?.('ebook')
+        storybookCtrl?.openPreviewModal?.()
+      }, 150)
+    }
     if (storageCorrupted) {
       storageCorrupted = false
       notify('저장된 초안을 읽지 못했습니다. 이 기기 저장소를 확인해 주세요.')

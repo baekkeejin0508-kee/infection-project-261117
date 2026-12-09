@@ -234,19 +234,62 @@ export const services = {
     return { token }
   },
 
+  async loadClassDoc(grade, classNumber) {
+    const { db, credentials } = admin()
+    const docId = classTeamsDocId(grade, classNumber)
+    const snap = await db.collection('classTeams').doc(docId).get()
+    const data = snap.exists ? snap.data() || {} : {}
+    const teamsMap = data.teams || null
+    const leadersMap = data.leaders && typeof data.leaders === 'object' ? data.leaders : {}
+    const secret = process.env.CLASS_CODE_SECRET || credentials?.private_key || 'local-dev-secret'
+    const roster = buildDefaultRoster(grade, classNumber, { teamsMap, secret })
+    return { roster, leadersMap, docId }
+  },
+
   async getClassProfile(user) {
     const grade = user.grade
     const classNumber = user.classNumber
     const alias = user.alias || ''
-    if (!grade || !classNumber) return { alias, team: '' }
-    const roster = await loadRoster(grade, classNumber)
+    if (!grade || !classNumber) return { alias, team: '', teammates: [], teamLeaderAlias: '' }
+    const { roster, leadersMap } = await this.loadClassDoc(grade, classNumber)
     const me = roster.students.find((s) => s.uid === user.uid || s.studentNumber === user.studentNumber)
+    const team = me?.team || ''
+    const teammates = team
+      ? roster.students.filter((s) => s.team === team).map((s) => ({ alias: s.alias, studentNumber: s.studentNumber }))
+      : []
+    const teamLeaderAlias = team ? (leadersMap[team] || '') : ''
     return {
       alias: me?.alias || alias,
-      team: me?.team || '',
+      team,
+      teammates,
+      teamLeaderAlias,
       grade,
       classNumber,
       studentNumber: me?.studentNumber || user.studentNumber,
+    }
+  },
+
+  async setTeamLeader(user, { leaderAlias, team: requestedTeam = '' }) {
+    const grade = user.grade ?? 2
+    const classNumber = user.classNumber
+    if (!classNumber) {
+      return { team: requestedTeam || '자율 모둠', leaderAlias, teammates: [{ alias: leaderAlias }] }
+    }
+    const { db } = admin()
+    const { roster, leadersMap, docId } = await this.loadClassDoc(grade, classNumber)
+    const me = roster.students.find((s) => s.uid === user.uid || s.studentNumber === user.studentNumber)
+    const team = user.tutorRole === 'teacher' ? (requestedTeam || me?.team || '') : (me?.team || '')
+    if (!team) throw new HttpError(400, '아직 교사가 모둠을 편성하지 않았습니다.')
+    const teammates = roster.students.filter((s) => s.team === team)
+    if (!teammates.some((s) => s.alias === leaderAlias)) {
+      throw new HttpError(400, '우리 모둠 구성원 중에서만 모둠 대표를 선정할 수 있습니다.')
+    }
+    const nextLeaders = { ...leadersMap, [team]: leaderAlias }
+    await db.collection('classTeams').doc(docId).set({ leaders: nextLeaders, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+    return {
+      team,
+      leaderAlias,
+      teammates: teammates.map((s) => ({ alias: s.alias, studentNumber: s.studentNumber })),
     }
   },
 
@@ -360,10 +403,72 @@ export const services = {
 
   async save(user, data) {
     const { db, credentials } = admin()
-    const reference = db.collection('records').doc()
     const userName = user.alias || user.name || user.email?.split('@')[0] || ''
+    let extraFields = {}
+
+    if (data.kind === 'storybook') {
+      const teamName = (data.group || '').trim()
+      if (user.tutorRole !== 'teacher' && user.grade && user.classNumber) {
+        const profile = await this.getClassProfile(user)
+        if (!profile.team) throw new HttpError(400, '모둠 편성 후에 실습 동화를 제출할 수 있습니다.')
+        if (!profile.teamLeaderAlias) {
+          throw new HttpError(400, '먼저 모둠 구성원 중 모둠 대표를 선정해 주세요.')
+        }
+        if (profile.teamLeaderAlias !== profile.alias) {
+          throw new HttpError(403, `모둠 대표로 선정된 학생(${profile.teamLeaderAlias})만 실습 동화를 제출할 수 있습니다.`)
+        }
+        data.group = profile.team
+        extraFields.leaderAlias = profile.teamLeaderAlias
+      } else if (data.meta?.leaderAlias) {
+        extraFields.leaderAlias = String(data.meta.leaderAlias).slice(0, 40)
+      }
+
+      // Enforce max 3 submissions per team + disease
+      let existingQuery = db.collection('records').where('kind', '==', 'storybook')
+      if (user.grade && user.classNumber && data.group) {
+        existingQuery = existingQuery
+          .where('grade', '==', user.grade)
+          .where('classNumber', '==', user.classNumber)
+          .where('group', '==', data.group)
+      } else {
+        existingQuery = existingQuery.where('ownerUid', '==', user.uid)
+      }
+      const existingSnap = await existingQuery.limit(50).get()
+      const sameTopic = existingSnap.docs
+        .map((d) => d.data())
+        .filter((r) => r.disease === data.disease && (!teamName || r.group === data.group))
+      if (sameTopic.length >= 3) {
+        throw new HttpError(400, '실습 동화는 모둠당 최대 3회까지만 수정·제출할 수 있습니다. (3/3회 완료)')
+      }
+      extraFields.attemptNumber = sameTopic.length + 1
+      extraFields.maxAttempts = 3
+      if (Array.isArray(data.meta?.scenes)) {
+        extraFields.scenes = data.meta.scenes.slice(0, 8).map((sc) => ({
+          role: String(sc?.role || '').slice(0, 40),
+          actor: String(sc?.actor || '').slice(0, 40),
+          title: String(sc?.title || '').slice(0, 80),
+          narration: String(sc?.narration || '').slice(0, 600),
+          dialogue: String(sc?.dialogue || '').slice(0, 600),
+        }))
+      }
+    }
+
+    if (data.kind === 'quiz' && data.meta) {
+      extraFields.quizStats = {
+        completedStages: Math.max(0, Math.min(12, Number(data.meta.completedStages || 0))),
+        coins: Math.max(0, Math.min(10000, Number(data.meta.coins || 0))),
+        correctCount: Math.max(0, Math.min(36, Number(data.meta.correctCount || 0))),
+        clearedIds: Array.isArray(data.meta.clearedIds)
+          ? data.meta.clearedIds.slice(0, 12).map((id) => String(id).slice(0, 30))
+          : [],
+      }
+    }
+
+    const { meta: _omitMeta, ...cleanData } = data
+    const reference = db.collection('records').doc()
     const record = {
-      ...data,
+      ...cleanData,
+      ...extraFields,
       id: reference.id,
       ownerUid: user.uid,
       ...(userName ? { userName } : {}),
@@ -372,7 +477,11 @@ export const services = {
       ...(user.classNumber ? { classNumber: user.classNumber } : {}),
       ...(user.studentNumber ? { studentNumber: user.studentNumber } : {}),
       createdAt: new Date().toISOString(),
-      status: data.kind === 'handoff' ? '교사 답변 대기' : '저장 완료',
+      status: data.kind === 'handoff'
+        ? '교사 답변 대기'
+        : data.kind === 'storybook'
+          ? `모둠 동화 제출 (${extraFields.attemptNumber || 1}/3회)`
+          : '저장 완료',
       sheetStatus: '대기',
     }
     await reference.set(record)
@@ -382,7 +491,87 @@ export const services = {
       catch { sheetStatus = '저장 실패 — Firebase에 보관됨' }
     }
     try { await reference.update({ sheetStatus }) } catch { sheetStatus += ' / 동기화 상태 기록 실패' }
-    return { saved: true, id: reference.id, sheetStatus }
+    return {
+      saved: true,
+      id: reference.id,
+      sheetStatus,
+      ...(extraFields.attemptNumber ? { attemptNumber: extraFields.attemptNumber, maxAttempts: 3 } : {}),
+    }
+  },
+
+  async getQuizLeaderboard(user, filter = {}) {
+    const { db } = admin()
+    const cutoffIso = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+    const targetGrade = filter.grade || user.grade || 2
+    const targetClass = filter.classNumber || user.classNumber || null
+
+    let snap
+    try {
+      snap = await db.collection('records').where('kind', '==', 'quiz').limit(300).get()
+    } catch {
+      return { rankings: [], teamMembers: [], updatedAt: new Date().toISOString() }
+    }
+
+    const recent = snap.docs
+      .map((d) => d.data())
+      .filter((r) => String(r.createdAt || '') >= cutoffIso)
+      .filter((r) => (r.grade ?? 2) === targetGrade)
+      .filter((r) => !targetClass || !r.classNumber || r.classNumber === targetClass)
+
+    const byStudent = new Map()
+    for (const r of recent) {
+      const alias = r.studentAlias || (r.userName && !r.userName.includes('@') ? r.userName : '꽃별명 학생')
+      const key = r.ownerUid || alias
+      const stats = r.quizStats || {}
+      const coins = Number(stats.coins || 0)
+      const stages = Number(stats.completedStages || 0)
+      const prev = byStudent.get(key)
+      if (!prev || coins > prev.coins || (coins === prev.coins && stages > prev.completedStages)) {
+        byStudent.set(key, {
+          alias,
+          team: r.group || '',
+          classNumber: r.classNumber || targetClass || 1,
+          completedStages: stages,
+          coins,
+          correctCount: Number(stats.correctCount || 0),
+          updatedAt: r.createdAt,
+          isMe: r.ownerUid === user.uid,
+        })
+      }
+    }
+
+    const rankings = [...byStudent.values()]
+      .sort((a, b) => (b.coins - a.coins) || (b.completedStages - a.completedStages) || String(a.updatedAt).localeCompare(String(b.updatedAt)))
+      .map((entry, idx) => ({ rank: idx + 1, ...entry }))
+
+    // Build team members breakdown if student belongs to a class/team
+    let teamMembers = []
+    if (user.grade && user.classNumber) {
+      try {
+        const profile = await this.getClassProfile(user)
+        if (profile.team && profile.teammates?.length) {
+          teamMembers = profile.teammates.map((tm) => {
+            const found = rankings.find((rk) => rk.alias === tm.alias && rk.classNumber === user.classNumber)
+            return {
+              alias: tm.alias,
+              team: profile.team,
+              completedStages: found?.completedStages || 0,
+              coins: found?.coins || 0,
+              isMe: tm.alias === profile.alias,
+            }
+          })
+        }
+      } catch {
+        // Ignore optional roster lookup errors
+      }
+    }
+
+    return {
+      rankings: rankings.slice(0, 30),
+      teamMembers,
+      windowHours: 24,
+      updatedAt: new Date().toISOString(),
+    }
   },
 
   async list(user, filter = {}) {
@@ -427,7 +616,7 @@ export const services = {
           const seen = new Set(items.map((r) => r.id))
           for (const rec of teamDocs) {
             if (seen.has(rec.id)) continue
-            const isSharedSub = rec.kind === 'submission'
+            const isSharedSub = rec.kind === 'submission' || rec.kind === 'storybook'
             const isLinkedAi = rec.kind === 'question'
               && typeof rec.question === 'string'
               && [...teamSubIds].some((sid) => rec.question.startsWith(`[보건튜터 활동 피드백:v1:${sid}]`))
@@ -452,7 +641,7 @@ export const services = {
     const { db } = admin()
     const reference = db.collection('records').doc(id)
     const snapshot = await reference.get()
-    if (!snapshot.exists || !['handoff', 'submission'].includes(snapshot.data().kind)) {
+    if (!snapshot.exists || !['handoff', 'submission', 'storybook'].includes(snapshot.data().kind)) {
       throw new HttpError(404, '평가하거나 답변할 제출 기록을 찾을 수 없습니다.')
     }
     const effectiveEval = evaluation || snapshot.data().teacherEvaluation || null
