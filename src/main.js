@@ -172,6 +172,7 @@ function activateView(view) {
   if ($('#tutor-chance-btn')) $('#tutor-chance-btn').hidden = view !== 'tutor'
   if ($('#teacher-chance-btn')) $('#teacher-chance-btn').hidden = view !== 'tutor'
   if (view === 'compare') renderComparison()
+  if (view === 'discuss') updateDiscussionSource()
   if (view === 'records') loadServerRecords()
   if (view === 'practice' || view === 'discuss' || view === 'storybook') refreshClassProfile()
   if (view === 'storybook') {
@@ -277,6 +278,13 @@ function renderComparison() {
   $('#comparison-body').append(sourceRow)
 }
 
+function updateDiscussionSource() {
+  const disease = currentDisease()
+  $('#discussion-source-title').textContent = `질병관리청 ${disease.name} 참고 자료`
+  $('#discussion-source').href = disease.source
+  $('#discussion-source').textContent = `질병관리청 ${disease.name} 원문 ↗`
+}
+
 function updateDisease() {
   const disease = currentDisease()
   localState.disease = disease.id
@@ -286,8 +294,7 @@ function updateDisease() {
   $('#topic-pathogen').textContent = disease.pathogen
   if ($('#topic-summary')) $('#topic-summary').textContent = ''
   $('#topic-source').href = disease.source
-  $('#discussion-source').href = disease.source
-  $('#discussion-source').textContent = `질병관리청 ${disease.name} 원문 ↗`
+  updateDiscussionSource()
   $('#topic-question').textContent = disease.question
   media.update(disease)
   for (const card of document.querySelectorAll('[data-disease]')) {
