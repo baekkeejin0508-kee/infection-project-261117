@@ -6,7 +6,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore'
 import { JWT } from 'google-auth-library'
 import { HttpError } from './handler.js'
 import { answerFromMaterials, verifyOpenAIConnection } from './openai.js'
-import { assignTeamsToRoster, buildDefaultRoster, classTeamsDocId, deriveAccessCode, FLOWER_ALIASES, normalizeCode, studentUid } from './roster.js'
+import { assignTeamsToRoster, buildDefaultRoster, classTeamsDocId, currentStudentAlias, findStudentByCode, normalizeCode, parseClassAliases } from './roster.js'
 import { createGradeCodesWorkbook } from './xlsx.js'
 
 const TUTOR_SETTINGS_DOC = '2026-2'
@@ -126,27 +126,8 @@ async function loadRoster(grade, classNumber) {
   const snap = await db.collection('classTeams').doc(docId).get()
   const teamsMap = snap.exists ? snap.data()?.teams || null : null
   const secret = process.env.CLASS_CODE_SECRET || credentials?.private_key || 'local-dev-secret'
-  return buildDefaultRoster(grade, classNumber, { teamsMap, secret })
-}
-
-function findStudentByCode(normalizedCode, secret) {
-  for (let grade = 1; grade <= 3; grade++) {
-    for (let classNumber = 1; classNumber <= 5; classNumber++) {
-      for (let studentNumber = 1; studentNumber <= FLOWER_ALIASES.length; studentNumber++) {
-        const expected = deriveAccessCode(grade, classNumber, studentNumber, secret)
-        if (expected === normalizedCode) {
-          return {
-            uid: studentUid(grade, classNumber, studentNumber),
-            grade,
-            classNumber,
-            studentNumber,
-            alias: FLOWER_ALIASES[studentNumber - 1],
-          }
-        }
-      }
-    }
-  }
-  return null
+  const aliases = parseClassAliases(process.env.CLASS_ALIAS_PRESERVATIONS)
+  return buildDefaultRoster(grade, classNumber, { teamsMap, secret, aliases })
 }
 
 export async function appendSheet(record, credentials) {
@@ -218,7 +199,8 @@ export const services = {
     if (!normalized) throw new HttpError(400, '개인 접속코드를 입력해 주세요.')
     const { auth, credentials } = admin()
     const secret = process.env.CLASS_CODE_SECRET || credentials?.private_key || 'local-dev-secret'
-    const entry = findStudentByCode(normalized, secret)
+    const aliases = parseClassAliases(process.env.CLASS_ALIAS_PRESERVATIONS)
+    const entry = findStudentByCode(normalized, secret, aliases)
 
     if (!entry?.uid) {
       throw new HttpError(401, '개인 접속코드를 확인해 주세요. 교사 모니터링 화면의 접속코드를 입력해 주세요.')
@@ -242,7 +224,8 @@ export const services = {
     const teamsMap = data.teams || null
     const leadersMap = data.leaders && typeof data.leaders === 'object' ? data.leaders : {}
     const secret = process.env.CLASS_CODE_SECRET || credentials?.private_key || 'local-dev-secret'
-    const roster = buildDefaultRoster(grade, classNumber, { teamsMap, secret })
+    const aliases = parseClassAliases(process.env.CLASS_ALIAS_PRESERVATIONS)
+    const roster = buildDefaultRoster(grade, classNumber, { teamsMap, secret, aliases })
     return { roster, leadersMap, docId }
   },
 
@@ -403,7 +386,11 @@ export const services = {
 
   async save(user, data) {
     const { db, credentials } = admin()
-    const userName = user.alias || user.name || user.email?.split('@')[0] || ''
+    const aliases = user.tutorRole === 'student' && user.uid.startsWith('hq-code:')
+      ? parseClassAliases(process.env.CLASS_ALIAS_PRESERVATIONS)
+      : undefined
+    const alias = currentStudentAlias(user.uid, user.alias, aliases)
+    const userName = alias || user.name || user.email?.split('@')[0] || ''
     let extraFields = {}
 
     if (data.kind === 'storybook') {
@@ -472,7 +459,7 @@ export const services = {
       id: reference.id,
       ownerUid: user.uid,
       ...(userName ? { userName } : {}),
-      ...(user.alias ? { studentAlias: user.alias } : {}),
+      ...(alias ? { studentAlias: alias } : {}),
       ...(user.grade ? { grade: user.grade } : {}),
       ...(user.classNumber ? { classNumber: user.classNumber } : {}),
       ...(user.studentNumber ? { studentNumber: user.studentNumber } : {}),
