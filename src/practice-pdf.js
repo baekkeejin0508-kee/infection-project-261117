@@ -21,12 +21,121 @@ function loadFontBase64() {
   return fontBase64Promise
 }
 
+function addPageNumbers(doc, right, baseline) {
+  const count = doc.getNumberOfPages()
+  for (let page = 1; page <= count; page++) {
+    doc.setPage(page)
+    doc.setFontSize(9)
+    doc.setTextColor('#405979')
+    doc.text(`${page} / ${count}`, right, baseline, { align: 'right' })
+  }
+}
+
+function drawPortfolioPdf(doc, report) {
+  const indigo = '#6159ef'
+  const indigoInk = '#4940ac'
+  const text = '#1d2b45'
+  const margin = 14
+  const right = doc.internal.pageSize.getWidth() - margin
+  const width = right - margin
+  const bottom = doc.internal.pageSize.getHeight() - margin
+  let y = margin
+
+  function ensureSpace(height) {
+    if (y + height > bottom) {
+      doc.addPage()
+      y = margin
+    }
+  }
+
+  function panel(x, top, w, height, fill, border) {
+    doc.setFillColor(fill)
+    doc.setDrawColor(border)
+    doc.roundedRect(x, top, w, height, 1.6, 1.6, 'FD')
+  }
+
+  function write(line, x, baseline, size, color = text) {
+    doc.setFontSize(size)
+    doc.setTextColor(color)
+    doc.text(line, x, baseline)
+  }
+
+  function linesFor(value, size, measure) {
+    doc.setFontSize(size)
+    return doc.splitTextToSize(String(value ?? ''), measure)
+  }
+
+  doc.setFillColor(indigo)
+  doc.rect(margin, y, width, 1.6, 'F')
+  y += 10
+  for (const line of linesFor(report.title, 18, width)) {
+    write(line, margin, y, 18)
+    y += 7
+  }
+
+  const metadataGap = 35
+  const meta = report.metadata.map(({ label, value }, index) => ({
+    label,
+    x: margin + 4 + (index ? metadataGap : 0),
+    lines: linesFor(value, 10, index ? width - metadataGap - 8 : metadataGap - 5),
+  }))
+  const identityHeight = 11 + 4.5 * Math.max(...meta.map(({ lines }) => lines.length))
+  panel(margin, y, width, identityHeight, '#efedff', '#ded9fb')
+  for (const { x, label, lines } of meta) {
+    write(label, x, y + 5.5, 9, indigoInk)
+    lines.forEach((line, index) => write(line, x, y + 11 + index * 4.5, 10))
+  }
+  y += identityHeight + 5
+
+  function field(label, value, teacher) {
+    const valueLines = linesFor(value, 10, width - 8)
+    const labelLines = label ? linesFor(label, 10, width - 8) : []
+    while (valueLines.length) {
+      const headerHeight = labelLines.length * 4.5
+      ensureSpace(headerHeight + 13)
+      const limit = Math.max(1, Math.floor((bottom - y - headerHeight - 7) / 4.6))
+      const chunk = valueLines.splice(0, limit)
+      const height = headerHeight + 7 + chunk.length * 4.6
+      panel(margin, y, width, height, teacher ? '#fff8e5' : '#f5f8ff', teacher ? '#efd685' : '#dce5f4')
+      labelLines.forEach((line, index) => write(line, margin + 4, y + 5 + index * 4.5, 10, indigoInk))
+      chunk.forEach((line, index) => write(line, margin + 4, y + headerHeight + 5 + index * 4.6, 10))
+      y += height + 2.5
+    }
+  }
+
+  for (const section of report.sections) {
+    ensureSpace(42)
+    doc.setFillColor(indigo)
+    doc.rect(margin, y, 1.1, 5.5, 'F')
+    write(section.title, margin + 3.5, y + 4.5, 12, indigoInk)
+    y += 8.5
+    const teacher = section.tone === 'teacher'
+    if (!section.entries.length) field('', section.empty, teacher)
+    for (const { label, rows } of section.entries) {
+      if (!rows.length) continue
+      if (label) {
+        const lines = linesFor(label, 10, width)
+        ensureSpace(lines.length * 4.8 + 23)
+        lines.forEach((line, index) => write(line, margin + 1, y + 4 + index * 4.8, 10, indigoInk))
+        y += lines.length * 4.8 + 1.2
+      }
+      for (const row of rows) field(row.label, row.value, teacher)
+      y += 1.8
+    }
+    y += 5
+  }
+  addPageNumbers(doc, right, bottom + 7)
+  return doc
+}
+
 export async function createLearningPdf(report) {
   const doc = new jsPDF({ format: 'a4', putOnlyUsedFonts: true, compress: true })
   doc.addFileToVFS(FONT_FILE, await loadFontBase64())
   doc.addFont(FONT_FILE, 'NanumGothic', 'normal')
   doc.setFont('NanumGothic')
   doc.setProperties({ title: report.title })
+
+  if (report.presentation === 'portfolio') return drawPortfolioPdf(doc, report)
 
   const contentWidth = doc.internal.pageSize.getWidth() - 34
   const pageBottom = doc.internal.pageSize.getHeight() - 17
@@ -112,11 +221,6 @@ export async function createLearningPdf(report) {
     }
   })
 
-  for (let page = 1; page <= doc.getNumberOfPages(); page++) {
-    doc.setPage(page)
-    doc.setFontSize(9)
-    doc.setTextColor('#405979')
-    doc.text(`${page} / ${doc.getNumberOfPages()}`, doc.internal.pageSize.getWidth() - 17, pageBottom + 7, { align: 'right' })
-  }
+  addPageNumbers(doc, doc.internal.pageSize.getWidth() - 17, pageBottom + 7)
   return doc
 }

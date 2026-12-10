@@ -1,0 +1,187 @@
+.digital-report-dialog,
+#digital-print-sheet {
+  --report-indigo: #6159ef;
+  --report-indigo-ink: #4940ac;
+  --report-lavender: #efedff;
+  --report-lavender-line: #ded9fb;
+  --report-field: #f5f8ff;
+  --report-field-line: #dce5f4;
+  --report-text: #1d2b45;
+}
+
+.digital-report-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+}
+
+.digital-report-dialog .digital-report-bar {
+  background: #fff;
+}
+
+.digital-report-dialog .digital-report-scroll {
+  max-height: none;
+  min-height: 0;
+  background: #eef1f8;
+  overscroll-behavior: contain;
+}
+
+.digital-report-paper {
+  container-type: inline-size;
+  background: #fff;
+  border: 1px solid var(--report-field-line);
+  border-top: 5px solid var(--report-indigo);
+  color: var(--report-text);
+}
+
+.digital-report-paper h3.report-title {
+  margin: 0 0 16px;
+  color: var(--report-text);
+  font-size: clamp(1.12rem, 3.6cqi, 1.48rem);
+  overflow-wrap: anywhere;
+}
+
+.digital-report-paper .report-id-grid {
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+  margin: 0;
+  background: var(--report-lavender);
+  border-color: var(--report-lavender-line);
+}
+
+.report-id-grid dt {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--report-indigo-ink);
+}
+
+.report-id-grid dd {
+  margin: 2px 0 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.digital-report-paper .report-section-title {
+  border-left-color: var(--report-indigo);
+  color: var(--report-indigo-ink);
+}
+
+.digital-report-paper .report-block {
+  display: block;
+  padding: 12px;
+  border: 1px solid var(--report-field-line);
+  background: var(--report-field);
+}
+
+.digital-report-paper .teacher-box {
+  border-color: #efd685;
+  background: #fff8e5;
+}
+
+.report-entry + .report-entry {
+  margin-top: 12px;
+}
+
+.report-entry-title {
+  margin: 0 0 6px;
+  color: var(--report-indigo-ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.digital-report-paper .report-field-item {
+  padding: 9px 11px;
+  border: 1px solid var(--report-field-line);
+  border-radius: 7px;
+  background: #fff;
+}
+
+.digital-report-paper .teacher-box .report-field-item {
+  background: #fffcf2;
+  border-color: #efd685;
+}
+
+.report-field-item + .report-field-item {
+  margin-top: 7px;
+}
+
+.report-field-item h6 {
+  margin: 0 0 4px;
+  color: var(--report-text);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.report-empty {
+  margin: 0;
+  color: #526483;
+  font-size: 0.88rem;
+}
+
+.digital-report-dialog .report-mode-btn[aria-pressed="true"] {
+  background: var(--report-lavender);
+  border-color: var(--report-indigo);
+  color: var(--report-indigo-ink);
+}
+
+.digital-report-footer .report-print-btn {
+  background: var(--report-indigo);
+  border-color: var(--report-indigo);
+  color: #fff;
+}
+
+.digital-report-footer .report-print-btn:hover {
+  background: var(--report-indigo-ink);
+  border-color: var(--report-indigo-ink);
+}
+
+@container (max-width: 320px) {
+  .digital-report-paper .report-id-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .digital-report-dialog .digital-report-bar,
+  .digital-report-dialog .digital-report-footer {
+    padding: 9px 12px;
+    gap: 6px;
+  }
+
+  .digital-report-dialog .digital-report-scroll {
+    padding: 8px;
+  }
+
+  .digital-report-dialog .digital-report-paper {
+    padding: 14px;
+  }
+}
+
+@media print {
+  body[data-print-digital] #digital-print-sheet {
+    padding: 0;
+  }
+
+  body[data-print-digital] .digital-report-paper {
+    container-type: normal;
+    border: 1px solid var(--report-field-line) !important;
+    border-top: 5px solid var(--report-indigo) !important;
+  }
+
+  body[data-print-digital] .report-section {
+    break-inside: auto;
+  }
+
+  body[data-print-digital] .report-section-title,
+  body[data-print-digital] .report-entry-title,
+  body[data-print-digital] .report-field-item h6 {
+    break-after: avoid-page;
+  }
+
+  body[data-print-digital] .report-field-item p {
+    orphans: 2;
+    widows: 2;
+  }
+}

@@ -4,6 +4,7 @@ import '@fontsource-variable/noto-sans-kr'
 import './style.css'
 import './assessment-review.css'
 import './theme-2026.css'
+import './digital-report.css'
 
 import { feedbackRecords, isAttachment, isGroup, isPersonal, visibleContent } from './assessment-review.js'
 import { diseases } from './data.js'

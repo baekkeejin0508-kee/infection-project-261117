@@ -4407,6 +4407,19 @@ footer.blue-footer {
     gap: 6px;
     overflow-wrap: anywhere;
   }
+  .hc-art-page {
+    padding-inline: 4px;
+  }
+  .hc-art-img-box {
+    flex: 0 1 auto;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 0;
+  }
+  .hc-art-img {
+    display: block;
+    object-fit: cover;
+  }
   .hc-paper-inner .ebook-scene-title {
     font-size: 0.94rem;
   }
@@ -4420,6 +4433,12 @@ footer.blue-footer {
   .hc-paper-inner .hc-page-foot { gap: 4px; }
   .hc-paper-inner .hc-page-foot span:last-child { flex-shrink: 0; }
   .hc-thickness-edge { width: 5px; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .hc-art-img-box {
+    aspect-ratio: 16 / 9;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

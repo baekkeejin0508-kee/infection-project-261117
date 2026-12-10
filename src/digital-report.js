@@ -1,4 +1,4 @@
-import { isAttachment, isGroup, isPersonal, visibleContent } from './assessment-review.js'
+import { feedbackRecords, isAttachment, isGroup, isPersonal, visibleContent } from './assessment-review.js'
 import { formatEvaluationSummary } from './rubric.js'
 
 const AI_PREFIX = '[보건튜터 활동 피드백:v1:'
@@ -169,266 +169,150 @@ export function buildStudentPortfolio(records, meta = {}) {
 }
 
 export function portfolioToPdfDocument(portfolio) {
-  const sections = []
+  const { alias, classTag, group, disease } = portfolio
+  const activityLabel = (record, label) => [label, record.disease || disease].filter(Boolean).join(' · ')
+  const activityRows = []
 
-  sections.push({
-    title: '1. 나의 질문과 AI 튜터 피드백',
-    entries: portfolio.chatQuestions.length
-      ? portfolio.chatQuestions.map((item, idx) => ({
-        label: `질문 ${idx + 1} (${item.disease || portfolio.disease})`,
-        rows: [
-          { label: '나의 질문', value: item.question || '-' },
-          { label: 'AI 튜터 피드백', value: cleanText(item.answer) || '답변 대기' },
-        ],
-      }))
-      : [],
-  })
+  for (const item of portfolio.discussions) {
+    activityRows.push({
+      label: activityLabel(item, '모둠 토의'),
+      rows: parseDiscussionSections(item.content).map(({ stage, detail }) => ({ label: stage, value: detail })),
+    })
+  }
 
-  sections.push({
-    title: '2. 모둠 토의 탐구 기록',
-    entries: portfolio.discussions.length
-      ? portfolio.discussions.map((item, idx) => ({
-        label: `토의 ${idx + 1} (${item.disease || portfolio.disease})`,
-        rows: parseDiscussionSections(item.content).map(({ stage, detail }) => ({ label: stage, value: detail })),
-      }))
-      : [],
-  })
+  for (const item of portfolio.submissions) {
+    const feedback = cleanText(feedbackRecords(item, portfolio.allRecords).ai?.answer)
+    activityRows.push({
+      label: activityLabel(item, '모의상황실습 제출'),
+      rows: [
+        ...parsePracticeSections(item.content),
+        { label: '모의실습 AI 피드백', value: feedback || '보건 튜터 피드백 대기' },
+      ],
+    })
+  }
 
-  const latestSubmission = portfolio.submissions.at(-1)
-  const practiceRows = latestSubmission
-    ? parsePracticeSections(latestSubmission.content)
-    : portfolio.draftPractice?.sections?.some((s) => s.value.trim())
-      ? portfolio.draftPractice.sections.map(({ label, value }) => ({ label, value: value.trim() || '미작성' }))
-      : []
+  const draft = portfolio.draftPractice
+  const draftRows = (draft?.sections || [])
+    .map(({ label, value }) => ({ label, value: String(value || '').trim() }))
+    .filter(({ value }) => value)
+  const matchingSubmission = portfolio.submissions.some((item) =>
+    item.disease === draft?.disease && draftRows.every(({ label, value }) =>
+      parsePracticeSections(item.content).some((field) => field.label === label && field.value === value),
+    ),
+  )
+  if (draftRows.length && !matchingSubmission) {
+    activityRows.push({ label: activityLabel(draft, '모의상황실습 작성 중'), rows: draftRows })
+  }
 
-  sections.push({
-    title: '3. 모의실습 · 전자책 모둠 활동',
-    entries: (practiceRows.length || portfolio.latestStorybook)
-      ? [{
-        label: `${latestSubmission?.disease || portfolio.disease}${portfolio.group ? ` · ${portfolio.group}` : ''}`,
-        rows: [
-          ...practiceRows,
-          ...(practiceRows.length ? [{ label: '모의실습 AI 피드백', value: portfolio.practiceAiFeedback || '보건 튜터 피드백 대기' }] : []),
-          ...(portfolio.latestStorybook ? [{
-            label: `전자책 (총 ${portfolio.storybookAttemptCount}/3회 · 최종본)`,
-            value: cleanText(portfolio.latestStorybook.content),
-          }] : []),
-          ...(portfolio.latestQuiz ? [{
-            label: '퀴즈 퀘스트 성취',
-            value: cleanText(portfolio.latestQuiz.content),
-          }] : []),
-        ],
-      }]
-      : [],
-  })
+  if (portfolio.latestStorybook) {
+    activityRows.push({
+      label: activityLabel(portfolio.latestStorybook, ''),
+      rows: [{
+        label: '전자책 시나리오 (' + portfolio.storybookAttemptCount + '/3회 제출 · 최종본)',
+        value: cleanText(portfolio.latestStorybook.content),
+      }],
+    })
+  }
+  if (portfolio.latestQuiz) {
+    activityRows.push({
+      label: activityLabel(portfolio.latestQuiz, ''),
+      rows: [{ label: '퀴즈 퀘스트 성취', value: cleanText(portfolio.latestQuiz.content) }],
+    })
+  }
 
-  const teacherRows = []
-  for (const item of portfolio.teacherEvaluations) {
-    const ev = item.evaluation
-    const lines = [formatEvaluationSummary(ev)]
-    if (Array.isArray(ev.rubric) && ev.rubric.length) {
-      lines.push(ev.rubric.map((c) => `• ${c.criterion}: ${c.score}/${c.max}점`).join('\n'))
+  const teacherRows = portfolio.teacherEvaluations.map(({ label, disease: unit, evaluation, feedback }) => {
+    const lines = [formatEvaluationSummary(evaluation)]
+    for (const item of evaluation.rubric || []) {
+      lines.push(item.criterion + ': ' + item.score + '/' + item.max + '점')
     }
-    if (item.feedback) lines.push(item.feedback)
-    teacherRows.push({ label: item.label, value: lines.join('\n') })
-  }
+    if (feedback) lines.push(feedback)
+    return { label: activityLabel({ disease: unit }, label), value: lines.join('\n') }
+  })
   for (const reply of portfolio.teacherReplies) {
-    teacherRows.push({ label: reply.label, value: reply.feedback })
+    teacherRows.push({ label: activityLabel(reply, reply.label), value: reply.feedback })
   }
-
-  sections.push({
-    title: '4. 담당 교사 피드백 및 루브릭 평가',
-    entries: teacherRows.length ? [{ label: '교사 평가 및 피드백', rows: teacherRows }] : [],
-  })
-
-  const latestGrowth = portfolio.growthRecords.at(-1)
-  sections.push({
-    title: '5. 학생 성장기록',
-    entries: latestGrowth
-      ? [{
-        label: latestGrowth.disease || portfolio.disease,
-        rows: [
-          { label: '성장기록', value: visibleContent(latestGrowth) || '미작성' },
-          ...(portfolio.growthAiFeedback ? [{ label: 'AI 피드백', value: portfolio.growthAiFeedback }] : []),
-        ],
-      }]
-      : [],
-  })
 
   return {
+    presentation: 'portfolio',
     title: 'HEALTH QUEST — 디지털 학습 결과지',
-    identity: `꽃별명: ${portfolio.alias} · ${portfolio.identityLine}`,
-    sections,
+    identity: ['꽃별명: ' + alias, portfolio.identityLine].filter(Boolean).join(' · '),
+    metadata: [
+      { label: '꽃별명', value: alias },
+      { label: '학급과 단원', value: [classTag, group, disease].filter(Boolean).join(' · ') },
+    ],
+    sections: [
+      {
+        title: '나의 단원 질문과 AI 튜터 피드백',
+        empty: '아직 보건 튜터 질문 기록이 없습니다.',
+        entries: portfolio.chatQuestions.map((item, index) => ({
+          label: activityLabel(item, '질문 ' + (index + 1)),
+          rows: [
+            { label: '나의 질문', value: item.question || '-' },
+            { label: 'AI 튜터 피드백', value: cleanText(item.answer) || '답변 대기' },
+          ],
+        })),
+      },
+      {
+        title: '모의상황실습과 모둠 활동',
+        empty: '저장된 모의상황실습과 모둠 활동이 없습니다.',
+        entries: activityRows,
+      },
+      {
+        title: '담당 교사 피드백',
+        empty: '담당 교사 평가 및 피드백 대기 중입니다.',
+        tone: 'teacher',
+        entries: teacherRows.length ? [{ rows: teacherRows }] : [],
+      },
+      {
+        title: '학생 성장기록',
+        empty: '작성된 개인 성장기록이 없습니다.',
+        entries: portfolio.growthRecords.map((item) => {
+          const ai = cleanText(feedbackRecords(item, portfolio.allRecords).ai?.answer)
+          const date = item.createdAt?.slice(0, 10)
+          return {
+            label: [item.disease || disease, date].filter(Boolean).join(' · '),
+            rows: [
+              { label: '성장기록', value: visibleContent(item) || '미작성' },
+              ...(ai ? [{ label: '성장기록 AI 피드백', value: ai }] : []),
+            ],
+          }
+        }),
+      },
+    ],
   }
 }
 
 export function renderDigitalReportPaper(portfolio) {
+  const { title, metadata, sections } = portfolioToPdfDocument(portfolio)
   const paper = el('article', undefined, 'digital-report-paper')
-  // Inline color SVG header banner (browsers preserve SVG vector fills in both screen & print!)
-  const colorBanner = document.createElement('div')
-  colorBanner.className = 'report-color-svg-banner'
-  colorBanner.innerHTML = `
-    <svg viewBox="0 0 760 54" width="100%" height="54" preserveAspectRatio="none" aria-hidden="true" style="display:block;border-radius:10px;margin-bottom:14px">
-      <defs>
-        <linearGradient id="hqReportGrad" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#dbeafe"/>
-          <stop offset="52%" stop-color="#ede9fe"/>
-          <stop offset="100%" stop-color="#fce8e1"/>
-        </linearGradient>
-      </defs>
-      <rect x="0" y="0" width="760" height="54" rx="10" fill="url(#hqReportGrad)"/>
-      <rect x="0" y="0" width="8" height="54" rx="4" fill="#1a5ec4"/>
-      <text x="24" y="34" font-size="20" font-weight="800" fill="#1c314e">HEALTH QUEST — 디지털 학습 결과지</text>
-      <rect x="612" y="13" width="132" height="28" rx="14" fill="#ffffff" stroke="#8eb1d9" stroke-width="1.5"/>
-      <text x="678" y="31" text-anchor="middle" font-size="12" font-weight="800" fill="#1a5ec4">컬러 포트폴리오</text>
-    </svg>`
-  paper.append(colorBanner)
+  paper.append(el('h3', title, 'report-title'))
 
-  const idGrid = el('div', undefined, 'report-id-grid')
-  const aliasCol = el('div')
-  aliasCol.append(el('small', '꽃별명'), el('strong', portfolio.alias))
-  const unitCol = el('div')
-  unitCol.append(el('small', '학급과 단원'), el('strong', portfolio.identityLine))
-  idGrid.append(aliasCol, unitCol)
-  paper.append(idGrid)
-
-  // Section 1: Questions & AI Tutor Feedback
-  const sec1 = el('section', undefined, 'report-section')
-  sec1.append(el('h4', '나의 질문과 AI 튜터 피드백', 'report-section-title'))
-  const qBlock = el('div', undefined, 'report-block sky-box')
-  if (!portfolio.chatQuestions.length) {
-    qBlock.append(el('p', '아직 보건 튜터 질문 기록이 없습니다.', 'muted'))
-  } else {
-    portfolio.chatQuestions.forEach((item, idx) => {
-      const qItem = el('div', undefined, 'report-qa-item')
-      qItem.append(el('h4', `질문 ${idx + 1} (${item.disease || ''})`), el('p', item.question || '-'))
-      const aItem = el('div', undefined, 'report-qa-item')
-      aItem.append(el('h4', `단원 질문 ${idx + 1} AI 피드백`), el('p', cleanText(item.answer) || '답변 대기'))
-      qBlock.append(qItem, aItem)
-    })
+  const identity = el('dl', undefined, 'report-id-grid')
+  for (const { label, value } of metadata) {
+    const cell = el('div')
+    cell.append(el('dt', label), el('dd', value))
+    identity.append(cell)
   }
-  sec1.append(qBlock)
-  paper.append(sec1)
+  paper.append(identity)
 
-  // Section 2: Group Discussion Stage Table
-  const sec2 = el('section', undefined, 'report-section')
-  sec2.append(el('h4', '모둠 토의 탐구 기록', 'report-section-title'))
-  if (!portfolio.discussions.length) {
-    const emptyBlock = el('div', undefined, 'report-block')
-    emptyBlock.append(el('p', '저장된 모둠 토의 기록이 없습니다.', 'muted'))
-    sec2.append(emptyBlock)
-  } else {
-    const tableWrap = el('div', undefined, 'table-scroll')
-    const table = el('table', undefined, 'report-stage-table')
-    const thead = el('thead')
-    const headRow = el('tr')
-    headRow.append(el('th', '단계'), el('th', '관찰 · 계획 · 근거'))
-    thead.append(headRow)
-    const tbody = el('tbody')
-    for (const disc of portfolio.discussions) {
-      for (const { stage, detail } of parseDiscussionSections(disc.content)) {
-        const row = el('tr')
-        const th = el('th', stage)
-        th.scope = 'row'
-        row.append(th, el('td', detail))
-        tbody.append(row)
+  for (const { title: heading, empty, entries, tone } of sections) {
+    const section = el('section', undefined, 'report-section')
+    section.append(el('h4', heading, 'report-section-title'))
+    const block = el('div', undefined, tone === 'teacher' ? 'report-block teacher-box' : 'report-block')
+    if (!entries.length) block.append(el('p', empty, 'report-empty'))
+    for (const { label, rows } of entries) {
+      const entry = el('div', undefined, 'report-entry')
+      if (label) entry.append(el('h5', label, 'report-entry-title'))
+      for (const row of rows) {
+        const field = el('div', undefined, 'report-field-item')
+        field.append(el('h6', row.label), el('p', row.value))
+        entry.append(field)
       }
+      block.append(entry)
     }
-    table.append(thead, tbody)
-    tableWrap.append(table)
-    sec2.append(tableWrap)
+    section.append(block)
+    paper.append(section)
   }
-  paper.append(sec2)
-
-  // Section 3: Practice Simulation & Group Activity
-  const sec3 = el('section', undefined, 'report-section')
-  sec3.append(el('h4', '모의실습과 모둠 활동', 'report-section-title'))
-  const pBlock = el('div', undefined, 'report-block cream-box')
-  const latestPractice = portfolio.submissions.at(-1)
-  const practiceFields = latestPractice
-    ? parsePracticeSections(latestPractice.content)
-    : portfolio.draftPractice?.sections?.some((s) => s.value.trim())
-      ? portfolio.draftPractice.sections.map(({ label, value }) => ({ label, value: value.trim() || '미작성' }))
-      : []
-
-  if (!practiceFields.length && !portfolio.latestStorybook) {
-    pBlock.append(el('p', '제출된 모의실습 활동지가 없습니다.', 'muted'))
-  } else {
-    for (const { label, value } of practiceFields) {
-      const f = el('div', undefined, 'report-field-item')
-      f.append(el('h4', label), el('p', value))
-      pBlock.append(f)
-    }
-    if (practiceFields.length) {
-      const aiF = el('div', undefined, 'report-field-item')
-      aiF.append(el('h4', '모의실습 AI 피드백'), el('p', portfolio.practiceAiFeedback || '보건 튜터 피드백 대기'))
-      pBlock.append(aiF)
-    }
-    if (portfolio.latestStorybook) {
-      const sbF = el('div', undefined, 'report-field-item')
-      sbF.append(
-        el('h4', `전자책 시나리오 (총 ${portfolio.storybookAttemptCount}/3회 제출 · 최종본)`),
-        el('p', cleanText(portfolio.latestStorybook.content)),
-      )
-      pBlock.append(sbF)
-    }
-  }
-  sec3.append(pBlock)
-  paper.append(sec3)
-
-  // Section 4: Teacher Feedback & Rubric Score (matches PDF Page 6!)
-  const sec4 = el('section', undefined, 'report-section')
-  sec4.append(el('h4', '담당 교사 피드백', 'report-section-title'))
-  const tBlock = el('div', undefined, 'report-block teacher-box')
-  if (!portfolio.teacherEvaluations.length && !portfolio.teacherReplies.length) {
-    tBlock.append(el('p', '담당 교사 평가 및 피드백 대기 중입니다.', 'muted'))
-  } else {
-    for (const item of portfolio.teacherEvaluations) {
-      const ev = item.evaluation
-      const box = el('div', undefined, 'report-field-item')
-      box.append(
-        el('h4', item.label),
-        el('p', formatEvaluationSummary(ev), 'report-score-line'),
-      )
-      if (Array.isArray(ev.rubric) && ev.rubric.length) {
-        const list = el('ul', undefined, 'report-rubric-list')
-        for (const c of ev.rubric) {
-          list.append(el('li', `${c.criterion}: ${c.score}/${c.max}점`))
-        }
-        box.append(list)
-      }
-      if (item.feedback) box.append(el('p', item.feedback))
-      tBlock.append(box)
-    }
-    for (const reply of portfolio.teacherReplies) {
-      const item = el('div', undefined, 'report-field-item')
-      item.append(el('h4', reply.label), el('p', reply.feedback))
-      tBlock.append(item)
-    }
-  }
-  sec4.append(tBlock)
-  paper.append(sec4)
-
-  // Section 5: Student Growth Record
-  const sec5 = el('section', undefined, 'report-section')
-  sec5.append(el('h4', '학생 성장기록', 'report-section-title'))
-  const gBlock = el('div', undefined, 'report-block lavender-box')
-  const latestGrowth = portfolio.growthRecords.at(-1)
-  if (!latestGrowth) {
-    gBlock.append(el('p', '작성된 개인 성장기록이 없습니다.', 'muted'))
-  } else {
-    const item = el('div', undefined, 'report-field-item')
-    item.append(el('h4', '학생 성장기록'), el('p', visibleContent(latestGrowth)))
-    gBlock.append(item)
-    if (portfolio.growthAiFeedback) {
-      const aiG = el('div', undefined, 'report-field-item')
-      aiG.append(el('h4', '성장기록 AI 피드백'), el('p', portfolio.growthAiFeedback))
-      gBlock.append(aiG)
-    }
-  }
-  sec5.append(gBlock)
-  paper.append(sec5)
-
   return paper
 }
 
@@ -490,6 +374,7 @@ export function printDigitalPortfolio(portfolio, notify) {
   }
   sheet.replaceChildren(renderDigitalReportPaper(portfolio))
   const cleanup = () => {
+    window.removeEventListener('afterprint', cleanup)
     delete document.body.dataset.printDigital
     sheet.hidden = true
     sheet.replaceChildren()
@@ -506,18 +391,7 @@ export function printDigitalPortfolio(portfolio, notify) {
 }
 
 function portfolioSignature(portfolio) {
-  return JSON.stringify({
-    alias: portfolio.alias,
-    identityLine: portfolio.identityLine,
-    q: portfolio.chatQuestions.map((r) => [r.id, r.question, r.answer]),
-    d: portfolio.discussions.map((r) => [r.id, r.content]),
-    s: portfolio.submissions.map((r) => [r.id, r.content, r.teacherFeedback, r.teacherEvaluation]),
-    g: portfolio.growthRecords.map((r) => [r.id, r.content, r.teacherFeedback]),
-    aiP: portfolio.practiceAiFeedback,
-    aiG: portfolio.growthAiFeedback,
-    te: portfolio.teacherEvaluations,
-    tr: portfolio.teacherReplies,
-  })
+  return JSON.stringify(portfolioToPdfDocument(portfolio))
 }
 
 export function openDigitalReportModal(initialPortfolio, notify, { initialMode = 'paper', refreshPortfolio } = {}) {
@@ -525,6 +399,7 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
   let lastSignature = portfolioSignature(initialPortfolio)
   let activeMode = initialMode
   let pdfBlobUrl = ''
+  let pdfGeneration = 0
   let syncTimer = null
   let syncInFlight = false
 
@@ -533,7 +408,7 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
   dialog.setAttribute('aria-labelledby', titleId)
 
   const bar = el('div', undefined, 'digital-report-bar')
-  const title = el('h2', '디지털 학습 결과지 · 인쇄')
+  const title = el('h2', '디지털 학습 결과지')
   title.id = titleId
   const barRight = el('div', undefined, 'digital-report-bar-controls')
 
@@ -543,7 +418,7 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
   if (syncStatus) {
     syncStatus.type = 'button'
     syncStatus.title = '클릭하면 최신 서버 활동 기록과 피드백을 즉시 다시 불러옵니다.'
-    syncStatus.addEventListener('click', () => void syncNow(true))
+    syncStatus.addEventListener('click', () => void runSync(true))
   }
 
   const paperTab = el('button', '결과지 보기', 'report-mode-btn')
@@ -578,10 +453,14 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
   }
 
   async function renderPdfPreview() {
+    const generation = ++pdfGeneration
+    const report = portfolioToPdfDocument(currentPortfolio)
+    const isActive = () => generation === pdfGeneration && dialog.open && activeMode === 'pdf'
     pdfHost.replaceChildren(el('p', 'PDF 문서를 생성하고 있습니다…', 'pdf-loading-msg'))
     try {
       const { createLearningPdf } = await import('./practice-pdf.js')
-      const pdf = await createLearningPdf(portfolioToPdfDocument(currentPortfolio))
+      const pdf = await createLearningPdf(report)
+      if (!isActive()) return
       revokePdf()
       pdfBlobUrl = URL.createObjectURL(pdf.output('blob'))
       const frame = document.createElement('iframe')
@@ -591,6 +470,7 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
       const mobileHint = el('p', '모바일 브라우저에서 PDF 미리보기가 보이지 않으면 아래 PDF 파일 저장 또는 인쇄 버튼을 눌러 주세요.', 'pdf-mobile-hint')
       pdfHost.replaceChildren(frame, mobileHint)
     } catch {
+      if (!isActive()) return
       pdfHost.replaceChildren(el('p', 'PDF 미리보기를 불러오지 못했습니다. 아래 인쇄 / PDF 저장 버튼을 이용해 주세요.', 'pdf-loading-msg'))
     }
   }
@@ -601,8 +481,12 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
     pdfTab.setAttribute('aria-pressed', String(mode === 'pdf'))
     paperHost.hidden = mode !== 'paper'
     pdfHost.hidden = mode !== 'pdf'
-    if (mode === 'paper') renderPaper()
-    else void renderPdfPreview()
+    if (mode === 'paper') {
+      pdfGeneration++
+      revokePdf()
+      pdfHost.replaceChildren()
+      renderPaper()
+    } else void renderPdfPreview()
   }
 
   async function runSync(manual = false) {
@@ -634,36 +518,36 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
   pdfTab.addEventListener('click', () => setMode('pdf'))
 
   const footer = el('div', undefined, 'digital-report-footer')
-  const colorHint = el('span', '💡 흑백 전용 프린터(Samsung M262x 등)가 선택되어 있으면 인쇄 미리보기가 흑백으로 보입니다. 프린터를 "PDF로 저장" 또는 컬러 프린터로 바꾸거나 "컬러 PDF 바로 저장/열기"를 눌러 주세요!', 'report-color-hint')
-  footer.append(colorHint)
-  if (typeof refreshPortfolio === 'function') {
-    const syncBtn = el('button', '최신 피드백 불러오기 ↻', 'button secondary small')
-    syncBtn.type = 'button'
-    syncBtn.addEventListener('click', async () => {
-      syncBtn.disabled = true
-      try { await runSync(true) }
-      finally { syncBtn.disabled = false }
-    })
-    footer.append(syncBtn)
-  }
-
-  const openColorPdfTabBtn = el('button', '🎨 새 탭 컬러 PDF 열기·인쇄', 'button btn-coral-action')
+  const openColorPdfTabBtn = el('button', 'PDF 새 탭 열기', 'button secondary')
   openColorPdfTabBtn.type = 'button'
   openColorPdfTabBtn.addEventListener('click', async () => {
+    const tab = window.open('', '_blank')
+    if (!tab) {
+      notify?.('PDF 탭이 차단되었습니다. PDF 파일 저장 또는 인쇄를 이용해 주세요.')
+      return
+    }
+    tab.opener = null
     openColorPdfTabBtn.disabled = true
     try {
       const { createLearningPdf } = await import('./practice-pdf.js')
       const pdf = await createLearningPdf(portfolioToPdfDocument(currentPortfolio))
+      if (tab.closed) return
       const url = URL.createObjectURL(pdf.output('blob'))
-      window.open(url, '_blank', 'noopener')
+      tab.location.replace(url)
+      const checkClosed = setInterval(() => {
+        if (!tab.closed) return
+        clearInterval(checkClosed)
+        URL.revokeObjectURL(url)
+      }, 1000)
     } catch {
+      tab.close()
       notify?.('컬러 PDF 탭을 열지 못했습니다. 옆의 PDF 파일 저장 버튼을 눌러 주세요.')
     } finally {
       openColorPdfTabBtn.disabled = false
     }
   })
 
-  const pdfBtn = el('button', '💾 컬러 PDF 파일 저장', 'button secondary')
+  const pdfBtn = el('button', 'PDF 파일 저장', 'button secondary')
   pdfBtn.type = 'button'
   pdfBtn.addEventListener('click', async () => {
     pdfBtn.disabled = true
@@ -671,11 +555,11 @@ export function openDigitalReportModal(initialPortfolio, notify, { initialMode =
     finally { pdfBtn.disabled = false }
   })
 
-  const printBtn = el('button', '🖨️ 바로 인쇄', 'btn-primary-navy')
+  const printBtn = el('button', '인쇄 / PDF 저장', 'btn-primary-navy report-print-btn')
   printBtn.type = 'button'
   printBtn.addEventListener('click', () => {
     dialog.close()
-    setTimeout(() => printDigitalPortfolio(currentPortfolio, notify), 80)
+    printDigitalPortfolio(currentPortfolio, notify)
   })
 
   footer.append(openColorPdfTabBtn, pdfBtn, printBtn)
