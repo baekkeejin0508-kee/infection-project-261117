@@ -3977,6 +3977,7 @@ footer.blue-footer {
   transform-style: preserve-3d;
   transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
   cursor: pointer;
+  touch-action: pan-y pinch-zoom;
 }
 
 .hc-book.state-front {
@@ -3991,8 +3992,8 @@ footer.blue-footer {
   transform: translateX(25%) rotateX(5deg);
 }
 
-.hc-book.is-speaking {
-  filter: drop-shadow(0 0 14px rgba(217, 119, 87, 0.32));
+.hc-book.is-speaking .hc-book-shadow {
+  box-shadow: 0 0 14px rgba(217, 119, 87, 0.32);
 }
 
 /* Ground ambient drop shadow under the physical book */
@@ -4068,6 +4069,10 @@ footer.blue-footer {
 
 .hc-leaf.is-flipped {
   transform: rotateY(-180deg);
+}
+
+.hc-leaf.is-turning {
+  z-index: 100 !important;
 }
 
 .hc-face {
@@ -4370,27 +4375,51 @@ footer.blue-footer {
   min-width: 0;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px), (max-height: 520px) and (orientation: landscape) {
+  .ebook-flip-dialog .efm-stage-wrap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 8px;
+  }
+  .ebook-flip-dialog .efm-book-host { grid-area: 1 / 1 / 2 / 3; }
+  .ebook-flip-dialog .efm-side-nav { display: inline-flex; grid-row: 2; height: 44px; }
+  .ebook-flip-dialog .efm-side-nav.prev { grid-column: 1; justify-self: end; }
+  .ebook-flip-dialog .efm-side-nav.next { grid-column: 2; justify-self: start; }
+  .hc-scene {
+    perspective: 1050px;
+    padding: 14px 5px 18px;
+  }
   .hc-book {
-    height: 390px;
+    height: clamp(300px, 62vh, 410px);
   }
   .hc-gold-frame {
-    margin: 8px;
-    padding: 10px;
+    min-width: 0;
+    margin: 6px;
+    padding: 8px 6px;
+    gap: 6px;
+    overflow-y: auto;
   }
   .hc-spine-band {
     width: 16px;
     flex: 0 0 16px;
   }
   .hc-paper-inner {
-    padding: 10px 11px 8px;
+    padding: 9px 8px 7px;
+    gap: 6px;
+    overflow-wrap: anywhere;
   }
   .hc-paper-inner .ebook-scene-title {
     font-size: 0.94rem;
   }
   .hc-paper-inner .ebook-dialogue-text {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
+    line-height: 1.55;
   }
+  .hc-paper-inner .ebook-dialogue-box { flex: 0 0 auto; overflow: visible; padding: 7px; }
+  .hc-paper-inner .ebook-meta-row { flex-wrap: wrap; gap: 4px; }
+  .hc-paper-inner .ebook-actor-pill { max-width: 100%; white-space: normal; }
+  .hc-paper-inner .hc-page-foot { gap: 4px; }
+  .hc-paper-inner .hc-page-foot span:last-child { flex-shrink: 0; }
+  .hc-thickness-edge { width: 5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

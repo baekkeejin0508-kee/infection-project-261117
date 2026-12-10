@@ -1,6 +1,7 @@
 // Shared Real 3D Hardcover Flip-Book Preview Modal (for both Student & Teacher screens)
 
 import { mountHardcoverFlipBook } from './flipbook-3d.js'
+import { createEbookNarration } from './ebook-narration.js'
 
 const DEFAULT_SCENE_IMAGES = [
   '/storybook-scenes/scene-1.jpg',
@@ -10,32 +11,12 @@ const DEFAULT_SCENE_IMAGES = [
   '/storybook-scenes/scene-5.jpg',
 ]
 
-const SPEAKER_PROFILES = [
-  { pitch: 0.90, rateMul: 0.97 },
-  { pitch: 1.15, rateMul: 1.03 },
-  { pitch: 1.00, rateMul: 1.00 },
-  { pitch: 1.24, rateMul: 1.04 },
-  { pitch: 0.84, rateMul: 0.95 },
-]
-
 function esc(v) {
   return String(v ?? '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
-}
-
-function cleanSpeech(text) {
-  return String(text || '')
-    .replace(/(?:제\s*)?\d+\s*(?:장면|장|쪽)/g, '')
-    .replace(/[~〜～]+/g, ' ')
-    .replace(/[?!！？]+/g, '. ')
-    .replace(/[·•ㆍ▪▫▶◀★☆👑🌸📖🎙️🔊⏹️]+/g, ' ')
-    .replace(/[()[\]{}"'“”‘’]/g, ' ')
-    .replace(/\n+/g, '. ')
-    .replace(/\s{2,}/g, ' ')
-    .trim()
 }
 
 export function parseScenesFromRecord(record) {
@@ -90,7 +71,7 @@ export function parseScenesFromRecord(record) {
 }
 
 let modalEl = null
-let modalSpeechSession = 0
+let activeNarration = null
 let activeBookCtrl = null
 
 export function openEbookFlipModal({
@@ -113,10 +94,13 @@ export function openEbookFlipModal({
     document.body.append(modalEl)
   }
 
+  activeNarration?.stop()
   activeBookCtrl?.destroy?.()
   activeBookCtrl = null
 
   let speaking = false
+  let currentStep = 0
+  let narrationPage = 0
   const n = scenes.length
   const maxStep = n + 1
   const bookTitle = title || `${team || '우리 모둠'}의 ${disease || '감염병'} 예방 전자책`
@@ -129,6 +113,7 @@ export function openEbookFlipModal({
       </div>
       <div class="efm-actions">
         <button id="efm-play" type="button" class="button btn-coral-action small">🔊 전체 전자책 음성 읽기</button>
+        <button id="efm-play-current" type="button" class="button secondary small" disabled>현재 장면 읽기</button>
         <button id="efm-stop" type="button" class="button secondary small" disabled>⏹️ 멈추기</button>
         ${externalUrl ? `<a class="button secondary small" href="${esc(externalUrl)}" target="_blank" rel="noopener noreferrer">외부 링크 ↗</a>` : ''}
         <button id="efm-close" type="button" class="digital-report-close" aria-label="닫기">×</button>
@@ -145,17 +130,52 @@ export function openEbookFlipModal({
 
     <div class="efm-footer">
       <div id="efm-dots" class="sb-page-dots"></div>
+      <p id="efm-narration-status" class="muted" role="status" hidden></p>
     </div>
   `
 
   const stepPill = modalEl.querySelector('#efm-step-pill')
   const playBtn = modalEl.querySelector('#efm-play')
+  const pageBtn = modalEl.querySelector('#efm-play-current')
   const stopBtn = modalEl.querySelector('#efm-stop')
   const prevArrow = modalEl.querySelector('#efm-prev-arrow')
   const nextArrow = modalEl.querySelector('#efm-next-arrow')
   const dotsHost = modalEl.querySelector('#efm-dots')
+  const status = modalEl.querySelector('#efm-narration-status')
+
+  function updateControls() {
+    playBtn.disabled = speaking
+    pageBtn.disabled = speaking || currentStep === 0 || currentStep === maxStep
+    stopBtn.disabled = !speaking
+  }
+
+  function updateStatus(message = '') {
+    status.textContent = message
+    status.hidden = !message
+  }
+
+  const narration = createEbookNarration({
+    onPage(page) {
+      narrationPage = page
+      activeBookCtrl?.goToStep(page)
+    },
+    onPlaying(playing) {
+      speaking = playing
+      activeBookCtrl?.setSpeaking(playing)
+      updateControls()
+    },
+    onDone: () => activeBookCtrl?.goToStep(maxStep),
+    onError(message) {
+      updateStatus(message)
+      notify?.(message)
+    },
+  })
+  activeNarration = narration
 
   function updateModalNav(step) {
+    currentStep = step
+    if (speaking && step !== narrationPage) narration.stop()
+    updateControls()
     if (stepPill) {
       stepPill.textContent = step === 0 ? '겉표지' : step === maxStep ? '뒷표지' : `${step} / ${n}쪽`
     }
@@ -191,76 +211,27 @@ export function openEbookFlipModal({
     onStepChange: updateModalNav,
   })
 
-  function stopModalSpeech() {
-    modalSpeechSession++
-    speaking = false
-    activeBookCtrl?.setSpeaking(false)
-    if ('speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel() } catch {}
-    }
-    if (stopBtn) stopBtn.disabled = true
-    if (playBtn) playBtn.disabled = false
-  }
-
-  function speakFromScene(sceneIdx) {
-    if (!('speechSynthesis' in window)) {
-      notify?.('이 브라우저에서는 음성 합성을 지원하지 않습니다.')
-      return
-    }
-    stopModalSpeech()
-    const mySess = ++modalSpeechSession
-    speaking = true
-    activeBookCtrl?.setSpeaking(true)
-    if (playBtn) playBtn.disabled = true
-    if (stopBtn) stopBtn.disabled = false
-    const voices = window.speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().startsWith('ko'))
-
-    const step = (i) => {
-      if (!speaking || mySess !== modalSpeechSession) return
-      if (i >= n) {
-        // Flip to Back Cover at the end -> auto returns to Front Cover!
-        activeBookCtrl?.goToStep(maxStep)
-        speaking = false
-        activeBookCtrl?.setSpeaking(false)
-        if (playBtn) playBtn.disabled = false
-        if (stopBtn) stopBtn.disabled = true
-        return
-      }
-      activeBookCtrl?.goToStep(i + 1)
-      const txt = cleanSpeech(scenes[i].dialogue)
-      if (!txt) {
-        setTimeout(() => step(i + 1), 350)
-        return
-      }
-      const prof = SPEAKER_PROFILES[i % SPEAKER_PROFILES.length]
-      const u = new SpeechSynthesisUtterance(txt)
-      u.lang = 'ko-KR'
-      if (voices.length) u.voice = voices[i % voices.length]
-      u.pitch = prof.pitch
-      u.rate = prof.rateMul
-      u.onend = () => { if (speaking && mySess === modalSpeechSession) setTimeout(() => step(i + 1), 500) }
-      u.onerror = () => { if (mySess === modalSpeechSession) stopModalSpeech() }
-      window.speechSynthesis.speak(u)
-    }
-    step(sceneIdx)
-  }
-
   modalEl.querySelector('#efm-close')?.addEventListener('click', () => {
-    stopModalSpeech()
-    activeBookCtrl?.destroy?.()
     modalEl.close()
   })
-  playBtn?.addEventListener('click', () => {
-    const cur = activeBookCtrl?.getStep() || 0
-    speakFromScene(cur > 0 && cur <= n ? cur - 1 : 0)
+  playBtn.addEventListener('click', () => {
+    updateStatus()
+    narration.play(scenes)
   })
-  stopBtn?.addEventListener('click', stopModalSpeech)
+  pageBtn.addEventListener('click', () => {
+    updateStatus()
+    narration.play(scenes, { page: currentStep })
+  })
+  stopBtn.addEventListener('click', narration.stop)
   prevArrow?.addEventListener('click', () => activeBookCtrl?.prev())
   nextArrow?.addEventListener('click', () => activeBookCtrl?.next())
 
   modalEl.onclose = () => {
-    stopModalSpeech()
+    if (modalEl.open || activeNarration !== narration) return
+    narration.stop()
+    activeNarration = null
     activeBookCtrl?.destroy?.()
+    activeBookCtrl = null
   }
   if (!modalEl.open) modalEl.showModal()
 }

@@ -400,16 +400,16 @@
 
             <!-- 5. 음성 녹음 -->
             <div class="card sb-voice-panel sb-step-panel" data-sb-panel="voice" hidden>
-              <h2>모둠 대표 직접 음성 녹음 &amp; AI 다중 화자 음성 설정</h2>
-              <p class="muted">시나리오를 입력하면 5명의 목소리가 서로 다르게 AI 자동 낭독됩니다. 학생이 직접 녹음하면 녹음한 음성이 전자책에 함께 출간되어 교사에게 전달됩니다. (수정 포함 최대 3회)</p>
+              <h2>모둠 대표 직접 음성 녹음 및 자동 낭독</h2>
+              <p class="muted">결핵 예시 대사는 녹음된 한국어 음성으로 재생됩니다. 직접 쓴 대사는 기기의 한국어 음성으로 읽습니다. 모둠 대표가 직접 녹음한 음성도 전자책에 담을 수 있습니다.</p>
               <div class="sb-mic-practice-card">
                 <button id="sb-record-mic-btn" type="button" class="button btn-coral-action laser-box-btn">🎙️ 모둠 대표 직접 음성 녹음하기</button>
                 <span id="sb-mic-status" class="muted">녹음 버튼을 눌러 전자책 대사를 직접 녹음할 수 있습니다.</span>
                 <audio id="sb-recorded-audio" controls hidden></audio>
               </div>
               <div class="sb-voice-quick-row">
-                <button id="sb-voice-preview-btn" type="button" class="button secondary small laser-box-btn">🔊 AI 5인 자동 음성 미리듣기</button>
-                <button id="sb-voice-stop-btn" type="button" class="button secondary small laser-box-btn">⏹️ 멈추기</button>
+                <button id="sb-voice-preview-btn" type="button" class="button secondary small laser-box-btn">🔊 자동 낭독 미리듣기</button>
+                <button id="sb-voice-stop-btn" type="button" class="button secondary small laser-box-btn" disabled>⏹️ 멈추기</button>
                 <button id="sb-go-ebook-btn" type="button" class="button btn-lavender-action small laser-box-btn">📖 전자책 미리보기로 이동 →</button>
               </div>
             </div>
@@ -419,11 +419,11 @@
               <div class="sb-book-header">
                 <div>
                   <h2>전자책 미리보기 &amp; 모둠 대표 음성 낭독</h2>
-                  <p id="sb-voice-status" class="muted">음성 읽기를 누르면 시나리오 대사를 자연스러운 대화체로 읽으며 전자책 페이지가 자동으로 넘어갑니다.</p>
+                  <p id="sb-voice-status" class="muted" role="status">전체 음성 읽기는 책장을 자동으로 넘깁니다.</p>
                 </div>
                 <div class="sb-voice-controls">
                   <button id="sb-speak-btn" type="button" class="button btn-coral-action laser-box-btn">🔊 전체 전자책 음성 읽기</button>
-                  <button id="sb-speak-current-btn" type="button" class="button secondary small laser-box-btn">현재 장면 읽기</button>
+                  <button id="sb-speak-current-btn" type="button" class="button secondary small laser-box-btn" disabled>현재 장면 읽기</button>
                   <button id="sb-stop-btn" type="button" class="button secondary small laser-box-btn" disabled>⏹️ 멈추기</button>
                   <button id="sb-open-flip-modal" type="button" class="button btn-lavender-action small laser-box-btn">📖 전자책 미리보기 (3D 책넘김)</button>
                   <button id="sb-share-link-btn" type="button" class="button secondary small laser-box-btn">🔗 공유 주소 복사</button>

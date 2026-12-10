@@ -57,6 +57,10 @@ export function mountHardcoverFlipBook(container, {
 
   let currentStep = Math.max(0, Math.min(maxStep, initialStep))
   let returnTimer = null
+  let turningLeaf = null
+  let turnTimer = null
+  let touchStart = null
+  let ignoreClickUntil = 0
 
   function leafFrontHtml(leafIdx) {
     if (leafIdx === 0) {
@@ -169,9 +173,25 @@ export function mountHardcoverFlipBook(container, {
     }
   }
 
+  function clearTurningLeaf() {
+    clearTimeout(turnTimer)
+    turningLeaf?.classList.remove('is-turning')
+    turningLeaf = null
+  }
+
   function applyStep(step, { silent = false } = {}) {
     clearReturnTimer()
+    const previousStep = currentStep
     currentStep = Math.max(0, Math.min(maxStep, step))
+    if (previousStep !== currentStep) {
+      clearTurningLeaf()
+      if (!silent && Math.abs(previousStep - currentStep) === 1 &&
+          !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        turningLeaf = leafEls[Math.min(previousStep, currentStep)]
+        turningLeaf.classList.add('is-turning')
+        turnTimer = setTimeout(clearTurningLeaf, 950)
+      }
+    }
 
     // Book horizontal centering: closed front shifts left so single cover sits centered;
     // open spread centers the spine; closed back shifts right so back cover sits centered!
@@ -200,9 +220,25 @@ export function mountHardcoverFlipBook(container, {
     if (!silent) onStepChange?.(currentStep, maxStep)
   }
 
-  // Click right side of book -> next page; click left side -> prev page (just like a physical book!)
+  const interactive = 'button, a, audio, input, select'
+  bookEl.addEventListener('touchstart', (ev) => {
+    touchStart = ev.touches.length === 1 && !ev.target.closest(interactive) ? ev.touches[0] : null
+  }, { passive: true })
+  bookEl.addEventListener('touchcancel', () => { touchStart = null })
+  bookEl.addEventListener('touchend', (ev) => {
+    const touch = ev.changedTouches[0]
+    if (touchStart?.identifier !== touch?.identifier || !touch) return
+    const dx = touch.clientX - touchStart.clientX
+    const dy = touch.clientY - touchStart.clientY
+    touchStart = null
+    if (Math.abs(dx) < 36 || Math.abs(dx) <= Math.abs(dy) * 1.4) return
+    ignoreClickUntil = performance.now() + 350
+    applyStep(currentStep + (dx < 0 ? 1 : -1))
+  }, { passive: true })
+
+  // Click right side for the next page or the left side for the previous page.
   bookEl.addEventListener('click', (ev) => {
-    if (ev.target.closest('button, a, audio, input, select')) return
+    if (performance.now() < ignoreClickUntil || ev.target.closest(interactive)) return
     if (currentStep === 0) {
       applyStep(1)
       return
@@ -226,6 +262,9 @@ export function mountHardcoverFlipBook(container, {
     next: () => applyStep(currentStep < maxStep ? currentStep + 1 : 0),
     prev: () => applyStep(currentStep > 0 ? currentStep - 1 : 0),
     setSpeaking: (flag) => bookEl.classList.toggle('is-speaking', Boolean(flag)),
-    destroy: () => clearReturnTimer(),
+    destroy: () => {
+      clearReturnTimer()
+      clearTurningLeaf()
+    },
   }
 }

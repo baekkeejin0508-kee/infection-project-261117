@@ -5,6 +5,9 @@ import { openEbookFlipModal } from './ebook-modal.js'
 import { createStorybookEpubBlob } from './epub-export.js'
 import { mountHardcoverFlipBook } from './flipbook-3d.js'
 import { getFlowerSvg } from './flower-icons.js'
+import { createEbookNarration } from './ebook-narration.js'
+
+export { sanitizeSpokenDialogue } from './ebook-narration.js'
 
 const DEFAULT_FALLBACK_ALIASES = ['모란', '백합', '동백', '코스모스', '해바라기']
 
@@ -15,29 +18,6 @@ const DEFAULT_SCENE_IMAGES = [
   '/storybook-scenes/scene-4.jpg',
   '/storybook-scenes/scene-5.jpg',
 ]
-
-// 5 distinct natural voice profiles so 5 speakers sound like 5 different people
-const SPEAKER_VOICE_PROFILES = [
-  { pitch: 0.90, rateMul: 0.97 },
-  { pitch: 1.15, rateMul: 1.03 },
-  { pitch: 1.00, rateMul: 1.00 },
-  { pitch: 1.24, rateMul: 1.04 },
-  { pitch: 0.84, rateMul: 0.95 },
-]
-
-// Clean dialogue so TTS reads like natural human conversation without reading symbols, roles, aliases, or page numbers
-export function sanitizeSpokenDialogue(text = '') {
-  return String(text || '')
-    .replace(/(?:제\s*)?\d+\s*(?:장면|장|쪽)/g, '')
-    .replace(/[~〜～]+/g, ' ')
-    .replace(/[?!！？]+/g, '. ')
-    .replace(/[·•ㆍ▪▫▶◀★☆👑🌸📖🎙️🔊⏹️]+/g, ' ')
-    .replace(/[()[\]{}"'“”‘’]/g, ' ')
-    .replace(/\n+/g, '. ')
-    .replace(/\s{2,}/g, ' ')
-    .replace(/\.\s*\./g, '.')
-    .trim()
-}
 
 export const EXTERNAL_STORY_TOOLS = [
   {
@@ -345,7 +325,8 @@ export function initStorybook({
   let isExemplarScenes = true
   let flipBookCtrl = null
   let speaking = false
-  let speechSessionId = 0
+  let narrationPage = 0
+  let voiceMessage = ''
   let speechRate = 1.0
   let localLeaderAlias = ''
   let mediaRecorder = null
@@ -356,6 +337,7 @@ export function initStorybook({
   const $s = (sel) => root.querySelector(sel)
 
   function switchStep(step) {
+    if (step !== activeStep) stopSpeech()
     activeStep = step
     for (const btn of root.querySelectorAll('[data-sb-step]')) {
       btn.setAttribute('aria-pressed', String(btn.dataset.sbStep === step))
@@ -507,105 +489,56 @@ export function initStorybook({
     }
   }
 
+  const narration = createEbookNarration({
+    onPage(page) {
+      narrationPage = page
+      flipBookCtrl?.goToStep(page)
+    },
+    onPlaying(playing) {
+      speaking = playing
+      flipBookCtrl?.setSpeaking(playing)
+      updateVoiceUi()
+    },
+    onDone() {
+      flipBookCtrl?.goToStep(scenes.length + 1)
+      notify('전체 전자책 음성 읽기를 마쳤습니다.')
+    },
+    onError(message) {
+      voiceMessage = message
+      updateVoiceUi()
+      notify(message)
+    },
+  })
+
   function stopSpeech() {
-    speechSessionId++
-    speaking = false
-    flipBookCtrl?.setSpeaking(false)
-    if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel()
-        window.speechSynthesis.resume()
-        window.speechSynthesis.cancel()
-      } catch {}
-    }
-    updateVoiceUi()
+    narration.stop()
   }
 
   function updateVoiceUi() {
     const playBtn = $s('#sb-speak-btn')
+    const pageBtn = $s('#sb-speak-current-btn')
+    const previewBtn = $s('#sb-voice-preview-btn')
     const stopBtn = $s('#sb-stop-btn')
     const voiceStopBtn = $s('#sb-voice-stop-btn')
     const status = $s('#sb-voice-status')
     if (playBtn) playBtn.disabled = speaking
+    if (pageBtn) pageBtn.disabled = speaking || activePage === 0 || activePage > scenes.length
+    if (previewBtn) previewBtn.disabled = speaking
     if (stopBtn) stopBtn.disabled = !speaking
     if (voiceStopBtn) voiceStopBtn.disabled = !speaking
     if (status) {
       const pageTxt = activePage === 0 ? '겉표지' : activePage > scenes.length ? '뒷표지' : `${activePage}/${scenes.length}쪽`
       status.textContent = speaking
-        ? `🔊 ${pageTxt} 대사를 자연스러운 다중 화자 음성으로 낭독하며 책장을 넘기고 있습니다…`
-        : '책 표지나 양쪽 페이지를 클릭하거나 음성 읽기를 누르면 입체 양장본 책장이 한 장씩 넘어갑니다.'
+        ? `🔊 ${pageTxt} 대사를 읽고 있습니다.`
+        : voiceMessage || '전체 음성 읽기는 책장을 자동으로 넘깁니다. 한 쪽만 들으려면 해당 쪽을 펼친 뒤 현재 장면 읽기를 누르세요.'
     }
   }
 
-  function speakAllScenes(startSceneIdx = 0, singleOnly = false) {
-    if (!('speechSynthesis' in window)) {
-      notify('이 브라우저에서는 음성 합성을 지원하지 않습니다. Chrome 또는 Edge 브라우저를 이용해 주세요.')
-      return
-    }
-    stopSpeech()
+  function speakScenes(page = null) {
     syncEditorToScenes()
     if (!flipBookCtrl) renderPictureBook(true)
-    const mySession = ++speechSessionId
-    speaking = true
-    flipBookCtrl?.setSpeaking(true)
-    updateVoiceUi()
-
-    const voices = window.speechSynthesis.getVoices()
-    const koVoices = voices.filter((v) => v.lang?.toLowerCase().startsWith('ko'))
-
-    const speakStep = (idx) => {
-      if (!speaking || mySession !== speechSessionId) return
-      if (idx >= scenes.length) {
-        if (mySession === speechSessionId) {
-          speaking = false
-          flipBookCtrl?.setSpeaking(false)
-          if (!singleOnly) {
-            // Flip to Back Cover -> automatically returns to Front Cover!
-            flipBookCtrl?.goToStep(scenes.length + 1)
-            notify('전체 전자책 음성 읽기를 마쳤습니다. 책 뒷표지 확인 후 겉표지로 돌아옵니다.')
-          }
-          updateVoiceUi()
-        }
-        return
-      }
-      activePage = idx + 1
-      flipBookCtrl?.goToStep(activePage)
-      updateVoiceUi()
-
-      const sc = scenes[idx]
-      const spokenText = sanitizeSpokenDialogue(sc.dialogue)
-      if (!spokenText) {
-        if (!singleOnly) setTimeout(() => speakStep(idx + 1), 320)
-        else { speaking = false; flipBookCtrl?.setSpeaking(false); updateVoiceUi() }
-        return
-      }
-
-      const profile = SPEAKER_VOICE_PROFILES[idx % SPEAKER_VOICE_PROFILES.length]
-      const utter = new SpeechSynthesisUtterance(spokenText)
-      utter.lang = 'ko-KR'
-      if (koVoices.length) utter.voice = koVoices[idx % koVoices.length]
-      utter.rate = Math.max(0.75, Math.min(1.35, speechRate * profile.rateMul))
-      utter.pitch = profile.pitch
-      utter.onend = () => {
-        if (!speaking || mySession !== speechSessionId) return
-        if (singleOnly) {
-          speaking = false
-          flipBookCtrl?.setSpeaking(false)
-          updateVoiceUi()
-        } else {
-          setTimeout(() => speakStep(idx + 1), 460)
-        }
-      }
-      utter.onerror = () => {
-        if (mySession !== speechSessionId) return
-        speaking = false
-        flipBookCtrl?.setSpeaking(false)
-        updateVoiceUi()
-      }
-      window.speechSynthesis.speak(utter)
-    }
-
-    speakStep(startSceneIdx)
+    voiceMessage = ''
+    narration.play(effectiveScenesForBook(), { page, rate: speechRate })
   }
 
   function renderLeaderPanel() {
@@ -679,7 +612,7 @@ export function initStorybook({
     if ($s('#sb-submit-audio-info')) {
       $s('#sb-submit-audio-info').textContent = recordedAudioUrl
         ? '🎙️ 모둠 대표 직접 녹음 포함 (전자책 출간 반영)'
-        : '🔊 AI 다중 화자 자동 음성 전자책'
+        : '🔊 전자책 자동 낭독'
     }
 
     const submitBtn = $s('#sb-submit-btn')
@@ -852,9 +785,11 @@ export function initStorybook({
         initialStep: activePage,
         onStepChange: (step) => {
           syncBookNavUi(step)
+          if (speaking && step !== narrationPage) stopSpeech()
           updateVoiceUi()
         },
       })
+      flipBookCtrl.setSpeaking(speaking)
     } else {
       flipBookCtrl.goToStep(activePage)
     }
@@ -1005,10 +940,10 @@ export function initStorybook({
     }
   })
 
-  $s('#sb-speak-btn')?.addEventListener('click', () => speakAllScenes(0, false))
-  $s('#sb-speak-current-btn')?.addEventListener('click', () => speakAllScenes(Math.max(0, Math.min(scenes.length - 1, activePage > 0 ? activePage - 1 : 0)), true))
+  $s('#sb-speak-btn')?.addEventListener('click', () => speakScenes())
+  $s('#sb-speak-current-btn')?.addEventListener('click', () => speakScenes(activePage))
   $s('#sb-stop-btn')?.addEventListener('click', stopSpeech)
-  $s('#sb-voice-preview-btn')?.addEventListener('click', () => speakAllScenes(0, false))
+  $s('#sb-voice-preview-btn')?.addEventListener('click', () => speakScenes())
   $s('#sb-voice-stop-btn')?.addEventListener('click', stopSpeech)
   $s('#sb-rate-select')?.addEventListener('change', (e) => { speechRate = Number(e.target.value) || 1.0 })
 
@@ -1022,7 +957,7 @@ export function initStorybook({
       return
     }
     if (!navigator.mediaDevices?.getUserMedia) {
-      notify('이 기기에서 마이크 녹음을 사용할 수 없습니다. AI 자동 음성 읽기를 이용해 주세요.')
+      notify('이 기기에서 마이크 녹음을 사용할 수 없습니다. 자동 낭독을 이용해 주세요.')
       return
     }
     try {
@@ -1095,7 +1030,7 @@ export function initStorybook({
     })
     const content = recordedAudioUrl
       ? `${baseContent}\n\n[음성 출간 정보] 모둠 대표 직접 음성 녹음 포함 (${Math.max(1, Math.round(recordedAudioSize / 1024))}KB)`
-      : `${baseContent}\n\n[음성 출간 정보] AI 5인 다중 화자 자동 음성 전자책`
+      : `${baseContent}\n\n[음성 출간 정보] 전자책 자동 낭독`
 
     const btn = $s('#sb-submit-btn')
     btn.disabled = true

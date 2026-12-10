@@ -145,31 +145,5 @@
   .ebook-flip-dialog { max-height: 94dvh; overflow-y: auto; }
   .ebook-flip-dialog :is(.efm-topbar, .efm-actions, .efm-title-wrap) { min-width: 0; max-width: 100%; }
   .ebook-flip-dialog .button { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
-  /* On a phone the current illustration and text stack at full reading width.
-     The same book state and page controls still select the current scene. */
-  :is(#classroom, .ebook-flip-dialog) .hc-scene { perspective: none; }
-  :is(#classroom, .ebook-flip-dialog) .hc-book { width: 100%; height: auto; transform: none; transition: none; }
-  :is(#classroom, .ebook-flip-dialog) :is(.hc-book-shadow, .hc-thickness-edge) { display: none; }
-  :is(#classroom, .ebook-flip-dialog) .hc-leaf {
-    display: none; position: static; width: 100%; height: auto; transform: none; transition: none;
-  }
-  :is(#classroom, .ebook-flip-dialog) .hc-face {
-    display: none; position: static; transform: none; overflow: visible; backface-visibility: visible;
-  }
-  :is(#classroom, .ebook-flip-dialog) .state-front .hc-leaf[data-leaf="0"],
-  :is(#classroom, .ebook-flip-dialog) .state-front .hc-leaf[data-leaf="0"] .hc-front,
-  :is(#classroom, .ebook-flip-dialog) .state-back .hc-leaf:last-child,
-  :is(#classroom, .ebook-flip-dialog) .state-back .hc-leaf:last-child .hc-back,
-  :is(#classroom, .ebook-flip-dialog) .state-open .hc-leaf.is-flipped:has(+ .hc-leaf:not(.is-flipped)),
-  :is(#classroom, .ebook-flip-dialog) .state-open .hc-leaf.is-flipped:has(+ .hc-leaf:not(.is-flipped)) .hc-back,
-  :is(#classroom, .ebook-flip-dialog) .state-open .hc-leaf.is-flipped + .hc-leaf:not(.is-flipped),
-  :is(#classroom, .ebook-flip-dialog) .state-open .hc-leaf.is-flipped + .hc-leaf:not(.is-flipped) .hc-front { display: block; }
-  :is(#classroom, .ebook-flip-dialog) :is(.hc-paper, .hc-paper-inner) { height: auto; max-height: none; overflow: visible; }
-  :is(#classroom, .ebook-flip-dialog) .hc-cover { height: auto; min-height: 360px; }
-  :is(#classroom, .ebook-flip-dialog) .hc-gold-frame { min-width: 0; gap: 14px; }
-  :is(#classroom, .ebook-flip-dialog) .hc-art-img-box { height: 180px; flex: none; }
-  :is(#classroom, .ebook-flip-dialog) .ebook-dialogue-text { font-size: 1rem; line-height: 1.65; }
-  .ebook-flip-dialog .efm-stage-wrap { grid-template-columns: minmax(0, 1fr); padding: 10px; }
-  .ebook-flip-dialog .efm-side-nav { display: none; }
   .digital-report-dialog { max-width: calc(100vw - 16px); }
 }
