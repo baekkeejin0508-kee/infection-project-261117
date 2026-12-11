@@ -8,6 +8,7 @@ import { HttpError } from './handler.js'
 import { answerFromMaterials, verifyOpenAIConnection } from './openai.js'
 import { assignTeamsToRoster, buildDefaultRoster, classTeamsDocId, currentStudentAlias, findStudentByCode, normalizeCode, parseClassAliases } from './roster.js'
 import { createGradeCodesWorkbook } from './xlsx.js'
+import { nextReviewCount, MAX_REVIEWS } from '../src/quiz-review.js'
 
 const TUTOR_SETTINGS_DOC = '2026-2'
 let cachedTutorConn = null
@@ -169,6 +170,23 @@ export async function appendSheet(record, credentials) {
 }
 
 export const services = {
+  async getQuizReview(user) {
+    const { db } = admin()
+    const doc = await db.collection('quizReviews').doc(user.uid).get()
+    return { reviewCount: doc.exists ? Number(doc.data().reviewCount || 0) : 0, maxReviews: MAX_REVIEWS }
+  },
+  async startQuizReview(user) {
+    const { db } = admin()
+    const ref = db.collection('quizReviews').doc(user.uid)
+    return db.runTransaction(async tx => {
+      const doc = await tx.get(ref)
+      let reviewCount
+      try { reviewCount = nextReviewCount(doc.exists ? Number(doc.data().reviewCount || 0) : 0) }
+      catch (error) { throw new HttpError(409, error.message) }
+      tx.set(ref, { reviewCount, updatedAt: new Date().toISOString() })
+      return { reviewCount, maxReviews: MAX_REVIEWS }
+    })
+  },
   async status() {
     const stored = await readStoredTutorConfig()
     return {

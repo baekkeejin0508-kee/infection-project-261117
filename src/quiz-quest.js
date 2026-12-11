@@ -1,3 +1,5 @@
+import { reviseQuizStages } from './quiz-content.js'
+import { nextReviewCount, choiceOrder, MAX_REVIEWS } from './quiz-review.js'
 // 12종 감염병 × 3문항 = 36문항 퀴즈 퀘스트 + S코인 + 무지개 12단계 그래프 + 2줄 상장
 // + 보건왕 축포·풍선·효과음 + 코인 주머니(고유 꽃 아이콘) + 실시간 순위
 
@@ -309,6 +311,8 @@ export const QUIZ_STAGES = [
   },
 ]
 
+reviseQuizStages(QUIZ_STAGES)
+
 export const STAGE_AWARDS = [
   { stage: 3, icon: '🥉', title: '브론즈·도전상', desc: '(브론즈·도전상)' },
   { stage: 6, icon: '🥈', title: '실버·탐구상', desc: '(실버·탐구상)' },
@@ -421,7 +425,11 @@ export function initQuizQuest({
   let soundMuted = false
   let pollTimer = null
   let leaderboardData = { rankings: [], teamMembers: [] }
+  let reviewBusy = false
+  let reviewReady = !isServerConnected()
   let state = {
+    reviewCount: 0,
+    bestCoins: 0,
     coins: 0,
     cleared: {}, // stageId -> { score: 3, earnedCoins: number }
     answers: {}, // `${stageId}:${qIdx}` -> { selected: number, correct: boolean, attempts: number }
@@ -430,24 +438,30 @@ export function initQuizQuest({
 
   function storageKey() {
     const uid = getSession()?.user?.uid || 'guest'
-    return `hq-quiz-quest-v3:${uid}`
+    return `hq-quiz-quest-v4:${uid}`
   }
 
   function loadQuizState() {
+    state = { reviewCount: 0, bestCoins: 0, coins: 0, cleared: {}, answers: {}, celebrated12: false }
     try {
-      const saved = JSON.parse(localStorage.getItem(storageKey()) || 'null')
+      const uid = getSession()?.user?.uid || 'guest'
+      const saved = JSON.parse(localStorage.getItem(storageKey()) || localStorage.getItem(`hq-quiz-quest-v3:${uid}`) || 'null')
       if (saved && typeof saved === 'object') {
         state = {
+          reviewCount: Math.max(0, Math.min(MAX_REVIEWS, Number(saved.reviewCount || 0))),
+          bestCoins: Number(saved.bestCoins || saved.coins || 0),
           coins: Number(saved.coins || 0),
           cleared: saved.cleared && typeof saved.cleared === 'object' ? saved.cleared : {},
           answers: saved.answers && typeof saved.answers === 'object' ? saved.answers : {},
           celebrated12: Boolean(saved.celebrated12),
+          reviewHistory: Array.isArray(saved.reviewHistory) ? saved.reviewHistory : [],
         }
       }
     } catch {}
   }
 
   function saveQuizState() {
+    state.bestCoins = Math.max(state.bestCoins || 0, state.coins || 0)
     try {
       localStorage.setItem(storageKey(), JSON.stringify(state))
     } catch {}
@@ -513,7 +527,16 @@ export function initQuizQuest({
     renderCompetitionSection()
   }
 
+  function renderReviewButton() {
+    const button = $q('#quiz-reset-review')
+    if (!button) return
+    button.textContent = `복습 ${state.reviewCount}/${MAX_REVIEWS}회 · 다시 풀기`
+    button.disabled = reviewBusy || !reviewReady || state.reviewCount >= MAX_REVIEWS
+    button.title = state.reviewCount >= MAX_REVIEWS ? '복습 3회를 모두 사용했습니다. 풀이와 해설은 계속 볼 수 있어요.' : '처음 풀이 후 최대 3회 복습할 수 있어요.'
+  }
+
   function renderTop12Graph() {
+    renderReviewButton()
     const done = completedCount()
     const pct = Math.round((done / 12) * 100)
     const award = currentAward()
@@ -542,10 +565,10 @@ export function initQuizQuest({
       btn.innerHTML = `
         <span class="qs-bar-track">
           <span class="qs-bar-fill" style="height:${heightPct}%;background:${grad}"></span>
-          <span class="qs-bar-badge">${isCleared ? '✓' : `${answeredInStage}/3`}</span>
+          <span class="qs-bar-badge">${isCleared ? '✓' : ''}</span>
         </span>
         <span class="qs-bar-num">${idx + 1}단계</span>
-        <span class="qs-bar-name">${st.name.slice(0, 5)}</span>
+        <span class="qs-bar-name">${st.name}</span>
       `
       btn.addEventListener('click', () => {
         activeStageIdx = idx
@@ -595,7 +618,8 @@ export function initQuizQuest({
       const choicesWrap = document.createElement('div')
       choicesWrap.className = 'quiz-choices-grid'
 
-      item.choices.forEach((choiceText, cIdx) => {
+      choiceOrder(activeStageIdx * 3 + qIdx, state.reviewCount).forEach((cIdx, displayIdx) => {
+        const choiceText = item.choices[cIdx]
         const cBtn = document.createElement('button')
         cBtn.type = 'button'
         cBtn.className = 'quiz-choice-btn'
@@ -603,7 +627,7 @@ export function initQuizQuest({
           if (cIdx === item.answer && record.correct) cBtn.classList.add('correct')
           else if (cIdx === record.selected && !record.correct) cBtn.classList.add('wrong')
         }
-        cBtn.textContent = `${cIdx + 1}. ${choiceText}`
+        cBtn.textContent = `${displayIdx + 1}. ${choiceText}`
         cBtn.disabled = Boolean(record?.correct)
         cBtn.addEventListener('click', () => handleAnswer(stage, qIdx, cIdx))
         choicesWrap.append(cBtn)
@@ -797,19 +821,31 @@ export function initQuizQuest({
     launchConfettiCannon(document.body)
   })
 
-  $q('#quiz-reset-review')?.addEventListener('click', () => {
-    if (!window.confirm('24시간 복습을 위해 이 기기의 퀴즈 풀이 표시를 초기화하고 처음부터 다시 풀어볼까요? (서버에 기록된 최고 순위는 유지됩니다.)')) return
-    state.answers = {}
-    state.cleared = {}
-    state.coins = 0
-    state.celebrated12 = false
-    saveQuizState()
-    if ($q('#quiz-finale-banner')) $q('#quiz-finale-banner').hidden = true
-    activeStageIdx = 0
-    renderTop12Graph()
-    renderActiveStageQuestions()
-    renderCompetitionSection()
-    notify('퀴즈 복습 모드가 초기화되었습니다. 1단계부터 다시 도전해 보세요!')
+  $q('#quiz-reset-review')?.addEventListener('click', async () => {
+    if (reviewBusy || !reviewReady || state.reviewCount >= MAX_REVIEWS) return
+    if (!Object.keys(state.answers).length) { notify('먼저 퀴즈를 풀어본 뒤 복습을 시작해 주세요.'); return }
+    if (!window.confirm(`복습 ${state.reviewCount + 1}/3회를 시작할까요? 현재 풀이 표시는 지우고 최고 코인은 보존합니다.`)) return
+    const uid = getSession()?.user?.uid
+    reviewBusy = true
+    renderReviewButton()
+    try {
+      let count = nextReviewCount(state.reviewCount)
+      if (isServerConnected()) {
+        const result = await apiRequest('quiz-review', { method: 'POST' })
+        if (getSession()?.user?.uid !== uid) return
+        count = result.reviewCount
+      }
+      state.bestCoins = Math.max(state.bestCoins || 0, state.coins)
+      state.reviewHistory = [...(state.reviewHistory || []), { reviewCount: state.reviewCount, coins: state.coins, cleared: structuredClone(state.cleared), answers: structuredClone(state.answers), finishedAt: new Date().toISOString() }]
+      state.reviewCount = count
+      state.answers = {}; state.cleared = {}; state.coins = 0; state.celebrated12 = false
+      saveQuizState()
+      if ($q('#quiz-finale-banner')) $q('#quiz-finale-banner').hidden = true
+      activeStageIdx = 0
+      renderTop12Graph(); renderActiveStageQuestions(); renderCompetitionSection()
+      notify(`복습 ${count}/3회를 시작합니다. 보기 순서가 달라졌습니다.`)
+    } catch (error) { notify(error.message || '복습 횟수를 확인하지 못했습니다. 다시 시도해 주세요.') }
+    finally { reviewBusy = false; renderReviewButton() }
   })
 
   $q('#quiz-refresh-rank')?.addEventListener('click', () => {
@@ -832,6 +868,16 @@ export function initQuizQuest({
 
   function refresh() {
     loadQuizState()
+    reviewReady = !isServerConnected()
+    if (isServerConnected()) {
+      const uid = getSession()?.user?.uid
+      void apiRequest('quiz-review').then(result => {
+        if (getSession()?.user?.uid !== uid) return
+        state.reviewCount = Math.max(state.reviewCount, result.reviewCount || 0)
+        reviewReady = true
+        saveQuizState(); renderReviewButton()
+      }).catch(() => { reviewReady = false; renderReviewButton() })
+    }
     if ($q('#quiz-finale-banner')) $q('#quiz-finale-banner').hidden = completedCount() < 12
     renderTop12Graph()
     renderActiveStageQuestions()

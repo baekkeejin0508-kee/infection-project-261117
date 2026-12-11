@@ -1,3 +1,4 @@
+import './dec11-layout.css'
 import '@noonnu/nanumsquareround'
 import '@fontsource/gowun-dodum'
 import '@fontsource-variable/noto-sans-kr'

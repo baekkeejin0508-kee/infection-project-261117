@@ -7,6 +7,7 @@ import './student-classroom.css'
 import './assessment-review.css'
 import './theme-2026.css'
 import './mobile-student.css'
+import './dec11-layout.css'
 import './digital-report.css'
 
 import { assessmentLabel, completeAssessment, feedbackRecords, growthContent, isAttachment, visibleContent } from './assessment-review.js'

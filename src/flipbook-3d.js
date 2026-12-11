@@ -5,6 +5,7 @@
 // - Last flip closes to Classic Luxury Back Cover -> smoothly returns to Front Cover!
 
 import { getFlowerSvg } from './flower-icons.js'
+import { bookSequence } from './book-sequence.js'
 
 const DEFAULT_SCENE_IMAGES = [
   '/storybook-scenes/scene-1.jpg',
@@ -108,6 +109,21 @@ export function mountHardcoverFlipBook(container, {
     `
   }
 
+  function portraitSequenceHtml(sceneIndex) {
+    return `<div class="portrait-book-sequence" aria-label="이전·현재·다음 장면">${bookSequence(sceneIndex,n).map(page => {
+      const isCover = typeof page === 'string'
+      const label = isCover ? (page === 'front' ? '양장본 앞표지' : '양장본 뒤표지') : `${page === sceneIndex ? '현재 ' : ''}${page+1}쪽`
+      let art
+      if (isCover) art = `<div class="portrait-mini-cover ${page}"><small>HEALTH QUEST</small><strong>${page === 'front' ? esc(title) : '감염병 탐구 교실'}</strong><span>${page === 'front' ? '겉표지' : 'THE END'}</span></div>`
+      else {
+        const scene = scenes[page]
+        const src = scene.customImage || scene.defaultImage || DEFAULT_SCENE_IMAGES[page % DEFAULT_SCENE_IMAGES.length]
+        art = `<img src="${esc(src)}" alt="${page+1}쪽 ${esc(scene.title)} 삽화">`
+      }
+      return `<figure class="portrait-book-shot${page === sceneIndex ? ' is-current' : ''}" data-book-page="${page}">${art}<figcaption>${label}</figcaption></figure>`
+    }).join('')}</div>`
+  }
+
   function leafBackHtml(leafIdx) {
     if (leafIdx === n) {
       // LUXURY CLASSIC HARDCOVER BACK COVER
@@ -140,6 +156,7 @@ export function mountHardcoverFlipBook(container, {
           <div class="hc-art-img-box">
             <img class="hc-art-img" src="${esc(imgSrc)}" alt="${esc(sc.title)} 삽화">
           </div>
+          ${portraitSequenceHtml(leafIdx)}
           <div class="hc-page-foot"><span>${esc(sc.title)}</span><span>${leafIdx + 1} / ${n}</span></div>
         </div>
       </div>

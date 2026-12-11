@@ -152,6 +152,13 @@ export function createHandler(services) {
         return reply(200, await services.setTeamLeader(user, { leaderAlias, team }))
       }
 
+      if (route === 'quiz-review' && event.httpMethod === 'GET') {
+        return reply(200, await services.getQuizReview(user))
+      }
+      if (route === 'quiz-review' && event.httpMethod === 'POST') {
+        return reply(200, await services.startQuizReview(user))
+      }
+
       if (event.httpMethod === 'GET' && route === 'quiz-leaderboard') {
         if (typeof services.getQuizLeaderboard !== 'function') return reply(200, { rankings: [], teamMembers: [] })
         const grade = parseIntParam(query.grade, '학년', 1, 3, false)
