@@ -6,6 +6,8 @@
 
 import { getFlowerSvg } from './flower-icons.js'
 import { bookSequence } from './book-sequence.js'
+import { scrollThumb } from './ebook-scroll.js'
+let bookInstance = 0
 
 const DEFAULT_SCENE_IMAGES = [
   '/storybook-scenes/scene-1.jpg',
@@ -50,6 +52,7 @@ export function mountHardcoverFlipBook(container, {
   if (!container || !scenes.length) return null
 
   const n = scenes.length
+  const readerPrefix = `hq-book-${++bookInstance}`
   const totalLeaves = n + 1 // leaf 0: front cover / scene1-img, leaf k: scene(k)-text / scene(k+1)-img, leaf n: scene(n)-text / back-cover
   const maxStep = n + 1
   const formattedDate = dateText || formatKoreanDate()
@@ -93,7 +96,7 @@ export function mountHardcoverFlipBook(container, {
     const sc = scenes[leafIdx - 1]
     return `
       <div class="hc-paper hc-right-paper">
-        <div class="hc-paper-inner">
+        <div class="hc-paper-inner hc-reader" id="${readerPrefix}-page-${leafIdx}" tabindex="0" role="region" aria-label="${leafIdx}쪽 본문 · 아래로 스크롤">
           <div class="ebook-meta-row">
             <span class="ebook-chapter-pill">${leafIdx}/${n}</span>
             <span class="ebook-actor-pill">${getFlowerSvg(sc.actor, 16)} ${esc(sc.actor)} · ${esc(sc.role)}</span>
@@ -105,6 +108,7 @@ export function mountHardcoverFlipBook(container, {
           </div>
           <div class="hc-page-foot"><span>${esc(team)}</span><span>${leafIdx}쪽</span></div>
         </div>
+        <div class="hc-scroll-rail" role="scrollbar" tabindex="0" aria-label="${leafIdx}쪽 본문 스크롤바" aria-controls="${readerPrefix}-page-${leafIdx}" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="hc-scroll-thumb"></span></div>
       </div>
     `
   }
@@ -114,7 +118,7 @@ export function mountHardcoverFlipBook(container, {
       const isCover = typeof page === 'string'
       const label = isCover ? (page === 'front' ? '양장본 앞표지' : '양장본 뒤표지') : `${page === sceneIndex ? '현재 ' : ''}${page+1}쪽`
       let art
-      if (isCover) art = `<div class="portrait-mini-cover ${page}"><small>HEALTH QUEST</small><strong>${page === 'front' ? esc(title) : '감염병 탐구 교실'}</strong><span>${page === 'front' ? '겉표지' : 'THE END'}</span></div>`
+      if (isCover) art = `<button type="button" class="portrait-cover-copy" data-cover-page="${page}" aria-label="양장본 ${page === 'front' ? '앞' : '뒤'}표지 크게 보기">${page === 'front' ? leafFrontHtml(0) : leafBackHtml(n)}</button>`
       else {
         const scene = scenes[page]
         const src = scene.customImage || scene.defaultImage || DEFAULT_SCENE_IMAGES[page % DEFAULT_SCENE_IMAGES.length]
@@ -182,6 +186,44 @@ export function mountHardcoverFlipBook(container, {
 
   const bookEl = container.querySelector('.hc-book')
   const leafEls = [...container.querySelectorAll('.hc-leaf')]
+  const readers = [...container.querySelectorAll('.hc-reader')]
+  function refreshScrollbars() {
+    for (const reader of readers) {
+      const rail = reader.nextElementSibling
+      const thumb = rail.firstElementChild
+      const metrics = scrollThumb(reader.clientHeight, reader.scrollHeight, reader.scrollTop, rail.clientHeight)
+      thumb.style.height = `${metrics.height}px`
+      thumb.style.top = `${metrics.top}px`
+      rail.setAttribute('aria-valuenow', String(Math.round(100 * reader.scrollTop / Math.max(1, reader.scrollHeight - reader.clientHeight))))
+    }
+  }
+  for (const reader of readers) {
+    reader.addEventListener('scroll', refreshScrollbars, {passive:true})
+    const rail = reader.nextElementSibling
+    rail.addEventListener('keydown', event => {
+      const max = reader.scrollHeight - reader.clientHeight
+      const targets = { Home: 0, End: max, PageDown: reader.scrollTop + reader.clientHeight, PageUp: reader.scrollTop - reader.clientHeight, ArrowDown: reader.scrollTop + 40, ArrowUp: reader.scrollTop - 40 }
+      if (!(event.key in targets)) return
+      event.preventDefault()
+      reader.scrollTop = Math.max(0, Math.min(max, targets[event.key]))
+      refreshScrollbars()
+    })
+    const seek = event => {
+      const rect = rail.getBoundingClientRect()
+      const thumbHeight = rail.firstElementChild.getBoundingClientRect().height
+      const progress = Math.max(0,Math.min(1,(event.clientY-rect.top-thumbHeight/2)/Math.max(1,rect.height-thumbHeight)))
+      reader.scrollTop = progress * (reader.scrollHeight-reader.clientHeight)
+    }
+    rail.addEventListener('pointerdown', event => { event.preventDefault(); rail.setPointerCapture(event.pointerId); seek(event) })
+    rail.addEventListener('pointermove', event => { if(rail.hasPointerCapture(event.pointerId)) seek(event) })
+    rail.addEventListener('pointerup', event => { if(rail.hasPointerCapture(event.pointerId)) rail.releasePointerCapture(event.pointerId) })
+  }
+  const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(refreshScrollbars) : null
+  resizeObserver?.observe(bookEl)
+  window.addEventListener('resize', refreshScrollbars)
+  container.querySelectorAll('[data-cover-page]').forEach(button => {
+    button.addEventListener('click', () => applyStep(button.dataset.coverPage === 'front' ? 0 : maxStep))
+  })
 
   function clearReturnTimer() {
     if (returnTimer) {
@@ -219,9 +261,15 @@ export function mountHardcoverFlipBook(container, {
     leafEls.forEach((leaf, idx) => {
       const flipped = idx < currentStep
       leaf.classList.toggle('is-flipped', flipped)
+      leaf.dataset.phoneFace = currentStep === 0 && idx === 0 ? 'front'
+        : currentStep === maxStep && idx === n ? 'back'
+        : currentStep > 0 && currentStep < maxStep && idx === currentStep-1 ? 'back'
+        : currentStep > 0 && currentStep < maxStep && idx === currentStep ? 'front' : ''
+      leaf.dataset.phoneSide = idx === currentStep-1 ? 'left' : 'right'
       // Proper 3D stacking order while flipping & resting
       leaf.style.zIndex = flipped ? String(10 + idx) : String(10 + totalLeaves - idx)
     })
+    requestAnimationFrame(refreshScrollbars)
 
     // When reaching the Back Cover, show it beautifully then smoothly flip back to Front Cover!
     if (currentStep === maxStep) {
@@ -237,7 +285,7 @@ export function mountHardcoverFlipBook(container, {
     if (!silent) onStepChange?.(currentStep, maxStep)
   }
 
-  const interactive = 'button, a, audio, input, select'
+  const interactive = 'button, a, audio, input, select, .hc-reader, .hc-scroll-rail'
   bookEl.addEventListener('touchstart', (ev) => {
     touchStart = ev.touches.length === 1 && !ev.target.closest(interactive) ? ev.touches[0] : null
   }, { passive: true })
@@ -280,6 +328,8 @@ export function mountHardcoverFlipBook(container, {
     prev: () => applyStep(currentStep > 0 ? currentStep - 1 : 0),
     setSpeaking: (flag) => bookEl.classList.toggle('is-speaking', Boolean(flag)),
     destroy: () => {
+      resizeObserver?.disconnect()
+      window.removeEventListener('resize', refreshScrollbars)
       clearReturnTimer()
       clearTurningLeaf()
     },
