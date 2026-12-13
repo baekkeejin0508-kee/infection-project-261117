@@ -314,11 +314,18 @@ export const QUIZ_STAGES = [
 reviseQuizStages(QUIZ_STAGES)
 
 export const STAGE_AWARDS = [
-  { stage: 3, icon: '🥉', title: '브론즈·도전상', desc: '(브론즈·도전상)' },
-  { stage: 6, icon: '🥈', title: '실버·탐구상', desc: '(실버·탐구상)' },
-  { stage: 9, icon: '🥇', title: '골드·수호천사상', desc: '(골드·수호천사상)' },
-  { stage: 12, icon: '👑', title: '마스터·보건왕', desc: '(마스터·보건왕)' },
+  { stage: 3, icon: '🥉', title: '도전왕' },
+  { stage: 6, icon: '🥈', title: '탐구왕' },
+  { stage: 9, icon: '🥇', title: '수호천사' },
+  { stage: 12, icon: '👑', title: '보건왕' },
 ]
+
+const PROGRESS_LABELS = [
+  '미완료', '브론즈', '브론즈', '도전왕', '실버', '실버',
+  '탐구왕', '골드', '골드', '수호천사', '마스터', '마스터', '보건왕',
+]
+
+export const quizProgressLabel = (completedStages) => PROGRESS_LABELS[completedStages] ?? PROGRESS_LABELS[0]
 
 // Web Audio synthesizer for coin chime & 12-stage victory fanfare (no external audio files needed)
 export function playQuizSound(kind = 'coin', muted = false) {
@@ -471,22 +478,13 @@ export function initQuizQuest({
   const totalCorrectCount = () => Object.values(state.answers).filter((a) => a?.correct).length
   const myFlowerAlias = () => getClassProfile()?.alias || '해바라기'
 
-  function currentAward() {
-    const count = completedCount()
-    let best = null
-    for (const aw of STAGE_AWARDS) {
-      if (count >= aw.stage) best = aw
-    }
-    return best
-  }
-
   async function syncQuizToServer() {
     if (!isServerConnected()) return
     const clearedIds = Object.keys(state.cleared)
     const count = clearedIds.length
     const team = getGroup() || ''
-    const award = currentAward()
-    const summary = `퀴즈 성취: ${count}/12단계 완료 · ${state.coins}코인 획득${award ? ` · ${award.icon} ${award.title}` : ''}`
+    const label = quizProgressLabel(count)
+    const summary = `퀴즈 성취: ${count}/12단계 완료 · ${state.coins}코인 획득${count ? ` · ${label}` : ''}`
     try {
       await apiRequest('records', {
         method: 'POST',
@@ -539,13 +537,12 @@ export function initQuizQuest({
     renderReviewButton()
     const done = completedCount()
     const pct = Math.round((done / 12) * 100)
-    const award = currentAward()
 
     $q('#quiz-coin-count').textContent = `${state.coins}`
     $q('#quiz-stage-summary').textContent = `📍 현재 성취: ${done} / 12단계 (${pct}%)`
-    $q('#quiz-current-award').textContent = award
-      ? `${award.icon} ${award.stage}단계 ${award.desc}`
-      : '🎯 3단계 달성 시 브론즈·도전상 획득'
+    $q('#quiz-current-award').textContent = done
+      ? `🎯 현재 칭호: ${quizProgressLabel(done)}`
+      : '🎯 3단계 달성 시 도전왕 획득'
 
     // Render 12-stage interactive rainbow bar graph
     const graphHost = $q('#quiz-12stage-graph')
@@ -589,7 +586,7 @@ export function initQuizQuest({
         <span class="qa-icon">${aw.icon}</span>
         <div class="qa-two-lines">
           <strong>${aw.stage}단계</strong>
-          <small>${aw.desc}</small>
+          <small>${aw.title}</small>
         </div>
       `
       awardsHost.append(chip)
@@ -681,7 +678,7 @@ export function initQuizQuest({
           launchConfettiCannon(document.body)
           const banner = $q('#quiz-finale-banner')
           if (banner) banner.hidden = false
-          notify('🎊 축하합니다! 12종 감염병 36문항 전체 완주! 마스터·보건왕을 달성했습니다.')
+          notify('🎊 축하합니다! 12종 감염병 36문항 전체 완주! 보건왕을 달성했습니다.')
         } else {
           playQuizSound('stage', soundMuted)
           const milestone = STAGE_AWARDS.find((a) => a.stage === totalDone)
@@ -786,9 +783,13 @@ export function initQuizQuest({
       li.className = `quiz-rank-item ${entry.isMe ? 'is-me' : ''} ${entry.rank <= 3 ? `top-${entry.rank}` : ''}`
       li.innerHTML = `
         <span class="qr-medal">${medal}</span>
-        <span class="qr-alias">${getFlowerSvg(entry.alias, 17)} <span>${entry.alias}${entry.team ? ` <small>(${entry.team})</small>` : ''}</span></span>
-        <span class="qr-stats">${entry.completedStages}/12단계 · <strong><span class="s-coin-icon sm" aria-hidden="true">S</span> ${entry.coins}</strong></span>
+        <span class="qr-alias">${getFlowerSvg(entry.alias, 17)} <span></span></span>
+        <span class="qr-stats">
+          <span class="qr-progress" title="${entry.completedStages}/12단계">${quizProgressLabel(entry.completedStages)}</span>
+          <strong class="qr-coins"><span class="s-coin-icon sm" aria-hidden="true">S</span> <span>${entry.coins}</span></strong>
+        </span>
       `
+      li.querySelector('.qr-alias > span').textContent = entry.alias
       rankHost.append(li)
     }
   }

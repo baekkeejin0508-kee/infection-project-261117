@@ -3346,7 +3346,8 @@ footer.blue-footer {
 }
 
 .quiz-rank-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -3370,17 +3371,53 @@ footer.blue-footer {
 
 .qr-medal {
   font-weight: 800;
-  min-width: 54px;
+  white-space: nowrap;
 }
 
 .qr-alias {
-  flex: 1 1 auto;
+  min-width: 0;
   font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.qr-alias svg {
+  flex: 0 0 auto;
 }
 
 .qr-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   white-space: nowrap;
   font-size: 0.86rem;
+}
+
+.qr-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .quiz-rank-item {
+    gap: 6px;
+    padding: 9px 8px;
+    font-size: clamp(0.72rem, 3.4vw, 0.86rem);
+  }
+
+  .quiz-rank-item .qr-stats {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+    font-size: clamp(0.7rem, 3.2vw, 0.8rem);
+  }
+
+  .qr-coins .s-coin-icon.sm {
+    width: 15px;
+    height: 15px;
+    font-size: 0.58rem;
+  }
 }
 
 /* Confetti Cannon Overlay */

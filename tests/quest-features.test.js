@@ -5,7 +5,7 @@ import { diseases } from '../src/data.js'
 import { getDiscussionExample } from '../src/discussion-examples.js'
 import { createStorybookEpubBlob } from '../src/epub-export.js'
 import { getFlowerSvg } from '../src/flower-icons.js'
-import { QUIZ_STAGES, STAGE_AWARDS } from '../src/quiz-quest.js'
+import { QUIZ_STAGES, STAGE_AWARDS, quizProgressLabel } from '../src/quiz-quest.js'
 import { buildTuberculosisExemplarScenes, sanitizeSpokenDialogue } from '../src/storybook.js'
 import { createRecordsXlsxBlob } from '../src/xlsx-export.js'
 
@@ -50,11 +50,12 @@ test('퀴즈 퀘스트는 12종×3문항=36문항이며 4단계 상장에 느낌
   assert.equal(totalQ, 36)
   assert.deepEqual(
     STAGE_AWARDS.map((a) => `${a.stage}:${a.title}`),
-    ['3:브론즈·도전상', '6:실버·탐구상', '9:골드·수호천사상', '12:마스터·보건왕'],
+    ['3:도전왕', '6:탐구왕', '9:수호천사', '12:보건왕'],
   )
-  for (const a of STAGE_AWARDS) {
-    assert.doesNotMatch(a.title + a.desc, /!|보건퀘스트/)
-  }
+  assert.deepEqual(Array.from({ length: 13 }, (_, i) => quizProgressLabel(i)), [
+    '미완료', '브론즈', '브론즈', '도전왕', '실버', '실버',
+    '탐구왕', '골드', '골드', '수호천사', '마스터', '마스터', '보건왕',
+  ])
 })
 
 test('EPUB 3.0 전자책과 활동기록 엑셀(.xlsx)이 유효한 ZIP 바이너리를 생성한다', async () => {
