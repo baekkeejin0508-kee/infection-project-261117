@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHandler } from '../server/handler.js'
+import { rankQuizAttempts } from '../server/services.js'
 import { diseases } from '../src/data.js'
 import { getDiscussionExample } from '../src/discussion-examples.js'
 import { createStorybookEpubBlob } from '../src/epub-export.js'
@@ -56,6 +57,26 @@ test('퀴즈 퀘스트는 12종×3문항=36문항이며 4단계 상장에 느낌
     '미완료', '브론즈', '브론즈', '도전왕', '실버', '실버',
     '탐구왕', '골드', '골드', '수호천사', '마스터', '마스터', '보건왕',
   ])
+})
+
+test('누적 순위는 오래된 최고 기록을 복습 기록보다 우선하고 원본 기록을 보존한다', () => {
+  const attempt = (ownerUid, studentAlias, coins, completedStages, createdAt) => ({
+    ownerUid, studentAlias, createdAt, classNumber: 1,
+    quizStats: { coins, completedStages, correctCount: completedStages * 3 },
+    teacherFeedback: '보존할 교사 평가',
+  })
+  const oldBest = attempt('student-1', '해바라기', 840, 12, '2026-11-01T00:00:00.000Z')
+  const retries = Array.from({ length: 320 }, () =>
+    attempt('student-1', '해바라기', 70, 1, '2026-12-14T00:00:00.000Z'),
+  )
+  const records = [oldBest, ...retries, attempt('student-2', '모란', 830, 11, '2026-12-14T00:00:00.000Z')]
+  const untouched = structuredClone(records)
+  const rankings = rankQuizAttempts(records, 'student-1', 1)
+  assert.deepEqual(rankings.map(({ alias, coins }) => [alias, coins]), [['해바라기', 840], ['모란', 830]])
+  assert.equal(rankings[0].isMe, true)
+  assert.equal(Object.hasOwn(rankings[0], 'ownerUid'), false)
+  assert.equal(Object.hasOwn(rankings[0], 'teacherFeedback'), false)
+  assert.deepEqual(records, untouched)
 })
 
 test('EPUB 3.0 전자책과 활동기록 엑셀(.xlsx)이 유효한 ZIP 바이너리를 생성한다', async () => {

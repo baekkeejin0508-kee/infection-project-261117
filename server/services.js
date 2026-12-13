@@ -169,6 +169,35 @@ export async function appendSheet(record, credentials) {
   return '저장 완료'
 }
 
+export function rankQuizAttempts(records, userUid, targetClass) {
+  const byStudent = new Map()
+  for (const r of records) {
+    const alias = r.studentAlias || (r.userName && !r.userName.includes('@') ? r.userName : '꽃별명 학생')
+    const key = r.ownerUid || alias
+    const stats = r.quizStats || {}
+    const coins = Number(stats.coins || 0)
+    const stages = Number(stats.completedStages || 0)
+    if (!coins && !stages) continue
+    const prev = byStudent.get(key)
+    if (!prev || coins > prev.coins || (coins === prev.coins && stages > prev.completedStages)) {
+      byStudent.set(key, {
+        alias,
+        team: r.group || '',
+        classNumber: r.classNumber || targetClass || 1,
+        completedStages: stages,
+        coins,
+        correctCount: Number(stats.correctCount || 0),
+        updatedAt: r.createdAt,
+        isMe: r.ownerUid === userUid,
+      })
+    }
+  }
+
+  return [...byStudent.values()]
+    .sort((a, b) => (b.coins - a.coins) || (b.completedStages - a.completedStages) || String(a.updatedAt).localeCompare(String(b.updatedAt)))
+    .map((entry, idx) => ({ rank: idx + 1, ...entry }))
+}
+
 export const services = {
   async getQuizReview(user) {
     const { db } = admin()
@@ -506,48 +535,19 @@ export const services = {
 
   async getQuizLeaderboard(user, filter = {}) {
     const { db } = admin()
-    const cutoffIso = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
-    const targetGrade = filter.grade || user.grade || 2
-    const targetClass = filter.classNumber || user.classNumber || null
+    const teacher = user.tutorRole === 'teacher'
+    const targetGrade = (teacher ? filter.grade : user.grade) || user.grade || 2
+    const targetClass = (teacher ? filter.classNumber : user.classNumber) || user.classNumber || null
 
-    let snap
-    try {
-      snap = await db.collection('records').where('kind', '==', 'quiz').limit(300).get()
-    } catch {
-      return { rankings: [], teamMembers: [], updatedAt: new Date().toISOString() }
-    }
-
-    const recent = snap.docs
-      .map((d) => d.data())
-      .filter((r) => String(r.createdAt || '') >= cutoffIso)
-      .filter((r) => (r.grade ?? 2) === targetGrade)
-      .filter((r) => !targetClass || !r.classNumber || r.classNumber === targetClass)
-
-    const byStudent = new Map()
-    for (const r of recent) {
-      const alias = r.studentAlias || (r.userName && !r.userName.includes('@') ? r.userName : '꽃별명 학생')
-      const key = r.ownerUid || alias
-      const stats = r.quizStats || {}
-      const coins = Number(stats.coins || 0)
-      const stages = Number(stats.completedStages || 0)
-      const prev = byStudent.get(key)
-      if (!prev || coins > prev.coins || (coins === prev.coins && stages > prev.completedStages)) {
-        byStudent.set(key, {
-          alias,
-          team: r.group || '',
-          classNumber: r.classNumber || targetClass || 1,
-          completedStages: stages,
-          coins,
-          correctCount: Number(stats.correctCount || 0),
-          updatedAt: r.createdAt,
-          isMe: r.ownerUid === user.uid,
-        })
-      }
-    }
-
-    const rankings = [...byStudent.values()]
-      .sort((a, b) => (b.coins - a.coins) || (b.completedStages - a.completedStages) || String(a.updatedAt).localeCompare(String(b.updatedAt)))
-      .map((entry, idx) => ({ rank: idx + 1, ...entry }))
+    let query = db.collection('records').where('kind', '==', 'quiz')
+    if (targetClass) query = query.where('classNumber', '==', targetClass)
+    else if (!teacher) query = query.where('ownerUid', '==', user.uid)
+    const snap = await query.select(
+      'ownerUid', 'studentAlias', 'userName', 'group', 'grade', 'classNumber', 'quizStats', 'createdAt',
+    ).get()
+    const records = snap.docs.map((doc) => doc.data())
+      .filter((record) => (record.grade ?? 2) === targetGrade)
+    const rankings = rankQuizAttempts(records, user.uid, targetClass)
 
     // Build team members breakdown if student belongs to a class/team
     let teamMembers = []
@@ -572,9 +572,8 @@ export const services = {
     }
 
     return {
-      rankings: rankings.slice(0, 30),
+      rankings,
       teamMembers,
-      windowHours: 24,
       updatedAt: new Date().toISOString(),
     }
   },

@@ -430,7 +430,9 @@ export function initQuizQuest({
   const $q = (sel) => root.querySelector(sel)
   let activeStageIdx = 0
   let soundMuted = false
-  let pollTimer = null
+  let rankingRequest = 0
+  let rankingUser = null
+  let rankingStatus = 'loading'
   let leaderboardData = { rankings: [], teamMembers: [] }
   let reviewBusy = false
   let reviewReady = !isServerConnected()
@@ -501,26 +503,39 @@ export function initQuizQuest({
           },
         },
       })
-      await fetchLeaderboard()
     } catch {
       // Non-blocking sync
     }
   }
 
   async function fetchLeaderboard() {
+    const userUid = getSession()?.user?.uid
+    if (rankingUser !== userUid) {
+      rankingUser = userUid
+      leaderboardData = { rankings: [], teamMembers: [] }
+    }
+    const request = ++rankingRequest
     if (!isServerConnected()) {
+      leaderboardData = { rankings: [], teamMembers: [] }
+      rankingStatus = 'offline'
       renderCompetitionSection()
       return
     }
+
+    rankingStatus = 'loading'
+    renderCompetitionSection()
+    const isCurrent = () => request === rankingRequest && getSession()?.user?.uid === userUid
     try {
       const profile = getClassProfile()
       const q = profile?.classNumber ? `?grade=${profile.grade || 2}&class=${profile.classNumber}` : ''
       const data = await apiRequest(`quiz-leaderboard${q}`)
-      if (data && Array.isArray(data.rankings)) {
-        leaderboardData = data
-      }
+      if (!isCurrent()) return
+      if (!Array.isArray(data?.rankings)) throw new Error('Invalid rankings')
+      leaderboardData = data
+      rankingStatus = 'ready'
     } catch {
-      // Fallback to local state view
+      if (!isCurrent()) return
+      rankingStatus = 'error'
     }
     renderCompetitionSection()
   }
@@ -753,11 +768,12 @@ export function initQuizQuest({
       dualHost.append(row)
     })
 
-    // 2. Real-Time Leaderboard (실시간 순위)
+    // 2. Best saved attempt per student
     let list = [...(leaderboardData.rankings || [])]
-    const existingMeIdx = list.findIndex((r) => r.isMe || r.alias === myAlias)
+    const existingMeIdx = list.findIndex((r) => r.isMe)
     if (existingMeIdx >= 0) {
-      if (myCoins >= list[existingMeIdx].coins) {
+      const myBest = list[existingMeIdx]
+      if (myCoins > myBest.coins || (myCoins === myBest.coins && myDone > myBest.completedStages)) {
         list[existingMeIdx] = { ...list[existingMeIdx], completedStages: myDone, coins: myCoins, team: myTeam, isMe: true }
       }
     } else if (myCoins > 0 || myDone > 0) {
@@ -772,12 +788,17 @@ export function initQuizQuest({
     if (!list.length) {
       const empty = document.createElement('p')
       empty.className = 'muted'
-      empty.textContent = '첫 문제를 풀면 실시간 순위에 내 꽃별명이 등록됩니다.'
+      empty.textContent = {
+        offline: '로그인하면 저장된 학급 순위를 볼 수 있습니다.',
+        loading: '저장된 학급 순위를 불러오고 있습니다.',
+        error: '학급 순위를 불러오지 못했습니다. 순위 새로고침을 눌러 주세요.',
+        ready: '아직 학급에 저장된 퀴즈 결과가 없습니다.',
+      }[rankingStatus]
       rankHost.append(empty)
       return
     }
 
-    for (const entry of list.slice(0, 15)) {
+    for (const entry of list) {
       const medal = entry.rank === 1 ? '🥇 1위' : entry.rank === 2 ? '🥈 2위' : entry.rank === 3 ? '🥉 3위' : `${entry.rank}위`
       const li = document.createElement('div')
       li.className = `quiz-rank-item ${entry.isMe ? 'is-me' : ''} ${entry.rank <= 3 ? `top-${entry.rank}` : ''}`
@@ -851,20 +872,10 @@ export function initQuizQuest({
 
   $q('#quiz-refresh-rank')?.addEventListener('click', () => {
     void fetchLeaderboard()
-    notify('최근 24시간 실시간 꽃별명 순위를 업데이트했습니다.')
   })
 
-  function startPolling() {
-    stopPolling()
-    void fetchLeaderboard()
-    pollTimer = setInterval(() => {
-      if (!root.hidden && !document.hidden) void fetchLeaderboard()
-    }, 12000)
-  }
-
   function stopPolling() {
-    if (pollTimer) clearInterval(pollTimer)
-    pollTimer = null
+    rankingRequest++
   }
 
   function refresh() {
@@ -882,7 +893,7 @@ export function initQuizQuest({
     if ($q('#quiz-finale-banner')) $q('#quiz-finale-banner').hidden = completedCount() < 12
     renderTop12Graph()
     renderActiveStageQuestions()
-    startPolling()
+    void fetchLeaderboard()
   }
 
   return { refresh, stopPolling }
